@@ -1,0 +1,167 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-1.1.x", "debian-openssl-3.0.x", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum OrderStatus {
+  PENDING
+  WAITING_FOR_PAYMENT
+  PAYMENT_CONFIRMED
+  COMPLETED
+  BLOCKED
+  NOT_APPROVED
+}
+
+model Order {
+  id                 String      @id @default(uuid())
+  merchantId         String
+  productName        String
+  productDescription String?
+  quantity           Int
+  unitPrice          Float
+  totalAmount        Float       // quantity * unitPrice
+  profitPercentage   Float
+  expectedProfit     Float       // totalAmount * (profitPercentage / 100)
+  status             OrderStatus @default(PENDING)
+  txId               String?     // merchant-submitted payment TxID
+  paymentDate        DateTime?
+  notes              String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  merchant User @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+
+  @@index([merchantId])
+  @@map("orders")
+}
+
+model Settings {
+  id                  String  @id @default("global") // Single row pattern
+  platformName        String  @default("Merchant Platform")
+  platformUrl         String?
+  supportTel          String?
+  minWithdrawalAmount Float   @default(50.0)
+  adminWalletAddress  String?
+  adminWalletCurrency String?
+  adminQrCodeUrl      String?
+
+  updatedAt DateTime @updatedAt
+
+  @@map("settings")
+}
+
+enum UserRole {
+  ADMIN
+  MERCHANT
+}
+
+enum MerchantStatus {
+  ACTIVE
+  INACTIVE
+  BLOCKED
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  role         UserRole @default(MERCHANT)
+  referralCode String?
+  isManual     Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Security fields
+  passwordHash  String
+  loginAttempts Int       @default(0)
+  lockUntil     DateTime?
+  lastLoginAt   DateTime?
+  lastLoginIp   String?
+
+  // Merchant-specific fields (nullable for Admin)
+  status        MerchantStatus? @default(ACTIVE)
+  walletAddress String?
+  walletNetwork String? // e.g. "TRC20", "ERC20", "BTC"
+  walletQrUrl   String? // optional QR code image URL
+  balance       Float           @default(0.0)
+  totalOrders   Int             @default(0)
+  totalVolume   Float           @default(0.0)
+
+  // Relations
+  orders             Order[]
+  withdrawals        Withdrawal[]
+  refreshTokens      RefreshToken[]
+  withdrawalMethods  WithdrawalMethod[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id         String    @id @default(uuid())
+  token      String    @unique
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  replacedBy String? // ID of the new token in rotation
+  createdAt  DateTime  @default(now())
+
+  @@index([token])
+  @@map("refresh_tokens")
+}
+
+enum WithdrawalStatus {
+  PENDING
+  APPROVED
+  COMPLETED
+  REJECTED
+}
+
+model Withdrawal {
+  id            String           @id @default(uuid())
+  merchantId    String
+  amount        Float
+  methodType    WithdrawalMethodType
+  methodNumber  String
+  walletNetwork String?          // e.g. "TRC20", "ERC20"
+  status        WithdrawalStatus @default(PENDING)
+  txHash        String?
+  notes         String?
+  processedAt   DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  merchant User @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+
+  @@index([merchantId])
+  @@map("withdrawals")
+}
+
+enum WithdrawalMethodType {
+  BKASH
+  NAGAD
+  USDT // Added for completeness, though User.walletAddress is also used
+}
+
+model WithdrawalMethod {
+  id        String               @id @default(uuid())
+  userId    String
+  type      WithdrawalMethodType
+  number    String
+  label     String?              // e.g. "Personal bKash", "Business Nagad"
+  isDefault Boolean              @default(false)
+
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
+
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("withdrawal_methods")
+}

@@ -1,0 +1,332 @@
+"use client"
+
+import * as React from "react"
+import { useRouter } from "next/navigation"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { useForm } from "react-hook-form"
+import * as z from "zod"
+import { Eye, EyeOff, Lock, Mail, User, ArrowRight, Ticket } from "lucide-react"
+import { toast } from "sonner"
+
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form"
+import Logo from "@/public/logo.png";
+import Image from "next/image"
+
+const loginSchema = z.object({
+  email: z.string().email({ message: "Invalid email address" }),
+  password: z.string().min(6, { message: "Password must be at least 6 characters" }),
+})
+
+const registerSchema = z.object({
+  name: z.string().min(2, { message: "Name must be at least 2 characters" }),
+  email: z.string().email({ message: "Invalid email address" }),
+  password: z.string().min(6, { message: "Password must be at least 6 characters" }),
+  referralCode: z.string().optional(),
+})
+
+type LoginValues = z.infer<typeof loginSchema>
+type RegisterValues = z.infer<typeof registerSchema>
+
+export default function LoginPage() {
+  const router = useRouter()
+  const [mode, setMode] = React.useState<"login" | "register">("login")
+  const [showPassword, setShowPassword] = React.useState(false)
+  const [loading, setLoading] = React.useState(false)
+
+  const loginForm = useForm<LoginValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: "",
+      password: "",
+    },
+  })
+
+  const registerForm = useForm<RegisterValues>({
+    resolver: zodResolver(registerSchema),
+    defaultValues: {
+      name: "",
+      email: "",
+      password: "",
+      referralCode: undefined,
+    },
+  })
+
+  async function onLogin(data: LoginValues) {
+    setLoading(true)
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to sign in");
+      }
+
+      toast.success(result.message || "Signed in successfully");
+
+      if (result.role === "ADMIN") {
+        router.push("/admin/dashboard");
+      } else {
+        router.push("/merchant/dashboard");
+      }
+    } catch (error: any) {
+      toast.error(error.message || "Failed to sign in");
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function onRegister(data: RegisterValues) {
+    setLoading(true)
+    try {
+      const response = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to create account");
+      }
+
+      toast.success("Account created successfully. Please sign in.");
+      setMode("login");
+    } catch (error: any) {
+      toast.error(error.message || "Failed to create account");
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const toggleMode = () => {
+    setMode(mode === "login" ? "register" : "login")
+    loginForm.reset()
+    registerForm.reset()
+  }
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-zinc-50 dark:bg-zinc-950 p-4">
+      <div className="w-full max-w-md animate-in fade-in zoom-in duration-500">
+        {/* Logo */}
+        <div className="mb-8 flex flex-col items-center gap-3">
+          <Image src={Logo} alt="Logo" width={120} height={120} />
+        </div>
+
+        <Card className="border-border/50 shadow-xl shadow-black/5 bg-card/50 backdrop-blur-sm">
+          <CardHeader className="text-center pb-2">
+            <CardTitle className="text-xl font-semibold">
+              {mode === "login" ? "Welcome back" : "Create an account"}
+            </CardTitle>
+            <CardDescription>
+              {mode === "login"
+                ? "Enter your credentials to access your portal"
+                : "Join as a merchant to start managing orders"}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {mode === "login" ? (
+              <Form {...loginForm} key="admin-login-form">
+                <form onSubmit={loginForm.handleSubmit(onLogin)} className="space-y-4 pt-2">
+                  <FormField
+                    control={loginForm.control}
+                    name="email"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Email</FormLabel>
+                        <FormControl>
+                          <div className="relative">
+                            <Mail className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                            <Input
+                              placeholder="name@example.com"
+                              className="pl-9 h-11"
+                              {...field}
+                            />
+                          </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={loginForm.control}
+                    name="password"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Password</FormLabel>
+                        <FormControl>
+                          <div className="relative">
+                            <Lock className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                            <Input
+                              type={showPassword ? "text" : "password"}
+                              placeholder="Enter your password"
+                              className="pl-9 pr-10 h-11"
+                              {...field}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowPassword(!showPassword)}
+                              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                            >
+                              {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                              <span className="sr-only">Toggle password</span>
+                            </button>
+                          </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <Button type="submit" className="w-full h-11 mt-2 text-base font-medium" disabled={loading}>
+                    {loading ? "Signing in..." : (
+                      <>
+                        Sign In <ArrowRight className="ml-2 size-4" />
+                      </>
+                    )}
+                  </Button>
+                </form>
+              </Form>
+            ) : (
+              <Form {...registerForm} key="merchant-register-form">
+                <form onSubmit={registerForm.handleSubmit(onRegister)} className="space-y-4 pt-2">
+                  <FormField
+                    control={registerForm.control}
+                    name="name"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Full Name</FormLabel>
+                        <FormControl>
+                          <div className="relative">
+                            <User className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                            <Input
+                              id="reg-name"
+                              placeholder="John Smith"
+                              className="pl-9 h-11"
+                              autoComplete="name"
+                              {...field}
+                            />
+                          </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={registerForm.control}
+                    name="email"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Email</FormLabel>
+                        <FormControl>
+                          <div className="relative">
+                            <Mail className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                            <Input
+                              id="reg-email"
+                              placeholder="merchant@store.com"
+                              className="pl-9 h-11"
+                              autoComplete="email"
+                              {...field}
+                            />
+                          </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={registerForm.control}
+                    name="password"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Password</FormLabel>
+                        <FormControl>
+                          <div className="relative">
+                            <Lock className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                            <Input
+                              type={showPassword ? "text" : "password"}
+                              placeholder="Create a password"
+                              className="pl-9 pr-10 h-11"
+                              {...field}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowPassword(!showPassword)}
+                              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                            >
+                              {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                              <span className="sr-only">Toggle password</span>
+                            </button>
+                          </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={registerForm.control}
+                    name="referralCode"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Referral Code (Optional)</FormLabel>
+                        <FormControl>
+                          <div className="relative">
+                            <Ticket className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                            <Input
+                              placeholder="Enter your referral code"
+                              className="pl-9 h-11"
+                              {...field}
+                            />
+                          </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <Button type="submit" className="w-full h-11 mt-2 text-base font-medium" disabled={loading}>
+                    {loading ? "Creating account..." : (
+                      <>
+                        Create Merchant Account <ArrowRight className="ml-2 size-4" />
+                      </>
+                    )}
+                  </Button>
+                </form>
+              </Form>
+            )}
+
+            <div className="mt-6 text-center text-sm">
+              <span className="text-muted-foreground">
+                {mode === "login" ? "Don't have an account?" : "Already have an account?"}
+              </span>{" "}
+              <button
+                type="button"
+                onClick={toggleMode}
+                className="font-medium text-primary hover:underline underline-offset-4 transition-all"
+              >
+                {mode === "login" ? "Register now" : "Go to sign in"}
+              </button>
+            </div>
+          </CardContent>
+        </Card>
+
+        <p className="mt-8 text-center text-xs text-muted-foreground/60">
+          {"Secured with enterprise-grade encryption"}
+        </p>
+      </div>
+    </div>
+  )
+}

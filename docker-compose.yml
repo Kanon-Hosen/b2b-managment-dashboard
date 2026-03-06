@@ -1,0 +1,19 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:alpine
+    container_name: my_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: myapp_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - marchentmanagment_postgres_data:/var/lib/postgresql/data
+
+volumes:
+  marchentmanagment_postgres_data:
+    name: marchentmanagment_postgres_data
