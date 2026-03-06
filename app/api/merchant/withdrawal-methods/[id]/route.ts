@@ -16,8 +16,10 @@ export async function PATCH(
         const body = await req.json();
         const { number, label, isDefault } = body;
 
+        const { id } = await params;
+
         const existing = await prisma.withdrawalMethod.findUnique({
-            where: { id: params.id },
+            where: { id },
         });
 
         if (!existing || existing.userId !== session.userId) {
@@ -33,7 +35,7 @@ export async function PATCH(
         }
 
         const updated = await prisma.withdrawalMethod.update({
-            where: { id: params.id },
+            where: { id },
             data: {
                 number: number ?? existing.number,
                 label: label ?? existing.label,
@@ -59,8 +61,10 @@ export async function DELETE(
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
 
+        const { id } = await params;
+
         const existing = await prisma.withdrawalMethod.findUnique({
-            where: { id: params.id },
+            where: { id },
         });
 
         if (!existing || existing.userId !== session.userId) {
@@ -68,7 +72,7 @@ export async function DELETE(
         }
 
         await prisma.withdrawalMethod.delete({
-            where: { id: params.id },
+            where: { id },
         });
 
         return NextResponse.json({ success: true });

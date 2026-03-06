@@ -56,8 +56,8 @@ export async function getMerchantsAction() {
         return {
             merchants: merchants.map((m) => ({
                 ...m,
-                status: m.status?.toLowerCase(),
-            })),
+                status: m.status,
+            })) as any[],
         };
     } catch (error) {
         console.error("Failed to fetch merchants:", error);

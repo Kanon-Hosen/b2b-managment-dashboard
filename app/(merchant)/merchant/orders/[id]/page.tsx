@@ -25,9 +25,35 @@ export default function MerchantOrderDetailPage() {
     const router = useRouter()
     const orderId = params.id as string
 
-    const order = React.useMemo(() =>
-        MOCK_ORDERS.find((o) => o.id === orderId),
-        [orderId])
+    const [order, setOrder] = React.useState<any | null>(null)
+    const [isLoading, setIsLoading] = React.useState(true)
+
+    const fetchOrder = React.useCallback(async () => {
+        try {
+            setIsLoading(true)
+            const response = await fetch(`/api/merchant/orders/${orderId}`)
+            if (!response.ok) throw new Error("Failed to fetch order")
+            const data = await response.json()
+            setOrder(data)
+        } catch (error) {
+            console.error(error)
+            toast.error("Order not found or access denied")
+        } finally {
+            setIsLoading(false)
+        }
+    }, [orderId])
+
+    React.useEffect(() => {
+        fetchOrder()
+    }, [fetchOrder])
+
+    if (isLoading) {
+        return (
+            <div className="flex items-center justify-center min-h-[400px]">
+                <p className="text-muted-foreground">Loading order details...</p>
+            </div>
+        )
+    }
 
     if (!order) {
         return (
@@ -111,9 +137,9 @@ export default function MerchantOrderDetailPage() {
 
                                 {[
                                     { label: 'Pending', icon: Clock, active: true },
-                                    { label: 'Payment', icon: Wallet, active: ['waiting_for_payment', 'payment_confirmed', 'completed'].includes(order.status) },
-                                    { label: 'Confirmed', icon: ShieldCheck, active: ['payment_confirmed', 'completed'].includes(order.status) },
-                                    { label: 'Completed', icon: CheckCircle2, active: order.status === 'completed' }
+                                    { label: 'Payment', icon: Wallet, active: ['PAYMENT_SUBMITTED', 'PAYMENT_VERIFICATION', 'PAID_APPROVED', 'COMPLETED'].includes(order.status) },
+                                    { label: 'Confirmed', icon: ShieldCheck, active: ['PAID_APPROVED', 'COMPLETED'].includes(order.status) },
+                                    { label: 'Completed', icon: CheckCircle2, active: order.status === 'COMPLETED' }
                                 ].map((step, idx) => (
                                     <div key={idx} className="relative z-10 flex md:flex-col items-center gap-4 md:gap-3 py-2 md:py-0 group">
                                         <div className={`size-10 rounded-full flex items-center justify-center border-2 transition-all duration-500 ring-4 ring-background ${step.active ? "bg-primary border-primary text-white shadow-lg shadow-primary/20 scale-110" : "bg-background border-border text-muted-foreground/40"
@@ -138,14 +164,7 @@ export default function MerchantOrderDetailPage() {
                                 </CardTitle>
                             </CardHeader>
                             <CardContent className="space-y-4">
-                                <div>
-                                    <p className="text-[10px] font-black uppercase text-muted-foreground tracking-tighter mb-1">SKU / Product Name</p>
-                                    <p className="text-xl font-black text-foreground">{order.productName}</p>
-                                </div>
-                                <div className="p-3 rounded-xl bg-background border border-border/60">
-                                    <p className="text-[10px] font-black text-muted-foreground uppercase opacity-60 mb-1">Specifications</p>
-                                    <p className="text-sm font-medium leading-relaxed">{order.productDescription || "No additional specifications provided."}</p>
-                                </div>
+                                <p className="text-xl font-black text-foreground">{order.productName}</p>
                             </CardContent>
                         </Card>
 
@@ -174,7 +193,7 @@ export default function MerchantOrderDetailPage() {
                     </div>
 
                     {/* Conditional Views based on status */}
-                    {order.status === "waiting_for_payment" ? (
+                    {order.status === "PENDING_PAYMENT" ? (
                         <Card className="border-primary/30 bg-primary/[0.03] overflow-hidden border-t-4 border-t-primary animate-in zoom-in-95 duration-500">
                             <CardContent className="p-0">
                                 <div className="grid grid-cols-1 md:grid-cols-2">
@@ -228,7 +247,7 @@ export default function MerchantOrderDetailPage() {
                                 </div>
                             </CardContent>
                         </Card>
-                    ) : (order.status === "completed" || order.status === "payment_confirmed") && (
+                    ) : (order.status === "COMPLETED" || order.status === "PAYMENT_CONFIRMED") && (
                         <Card className="border-emerald-500/20 bg-emerald-500/[0.03] overflow-hidden border-l-4 border-l-emerald-500 shadow-xl shadow-emerald-500/5 animate-in slide-in-from-left-4 duration-500">
                             <CardContent className="p-8 flex flex-col md:flex-row items-center justify-between gap-8">
                                 <div className="space-y-4 flex-1">
@@ -292,24 +311,24 @@ export default function MerchantOrderDetailPage() {
                                 </div>
 
                                 <div className="relative pl-8 group">
-                                    <div className={`absolute left-0 top-1 size-6 rounded-full border-2 bg-background flex items-center justify-center z-10 transition-transform group-hover:scale-110 ${order.status !== "pending" ? "border-primary bg-primary/10" : "border-border"
+                                    <div className={`absolute left-0 top-1 size-6 rounded-full border-2 bg-background flex items-center justify-center z-10 transition-transform group-hover:scale-110 ${order.status !== "PENDING" ? "border-primary bg-primary/10" : "border-border"
                                         }`}>
-                                        <Smartphone className={`size-3 ${order.status !== "pending" ? "text-primary" : "text-muted-foreground/30"}`} />
+                                        <Smartphone className={`size-3 ${order.status !== "PENDING" ? "text-primary" : "text-muted-foreground/30"}`} />
                                     </div>
                                     <div>
-                                        <p className={`text-xs font-black uppercase tracking-widest transition-colors ${order.status !== "pending" ? "text-foreground/80" : "text-muted-foreground/30"}`}>Payment Stage</p>
-                                        <p className="text-[10px] font-bold text-muted-foreground mt-0.5">{order.status === "pending" ? "Awaiting start..." : "Active phase"}</p>
+                                        <p className={`text-xs font-black uppercase tracking-widest transition-colors ${order.status !== "PENDING" ? "text-foreground/80" : "text-muted-foreground/30"}`}>Payment Stage</p>
+                                        <p className="text-[10px] font-bold text-muted-foreground mt-0.5">{order.status === "PENDING" ? "Awaiting start..." : "Active phase"}</p>
                                     </div>
                                 </div>
 
                                 <div className="relative pl-8 group">
-                                    <div className={`absolute left-0 top-1 size-6 rounded-full border-2 bg-background flex items-center justify-center z-10 transition-transform group-hover:scale-110 ${order.status === "completed" ? "border-emerald-500 bg-emerald-500/10 shadow-[0_0_12px_rgba(16,185,129,0.2)]" : "border-border"
+                                    <div className={`absolute left-0 top-1 size-6 rounded-full border-2 bg-background flex items-center justify-center z-10 transition-transform group-hover:scale-110 ${order.status === "COMPLETED" ? "border-emerald-500 bg-emerald-500/10 shadow-[0_0_12px_rgba(16,185,129,0.2)]" : "border-border"
                                         }`}>
-                                        <CheckCircle2 className={`size-3 ${order.status === "completed" ? "text-emerald-500" : "text-muted-foreground/30"}`} />
+                                        <CheckCircle2 className={`size-3 ${order.status === "COMPLETED" ? "text-emerald-500" : "text-muted-foreground/30"}`} />
                                     </div>
                                     <div>
-                                        <p className={`text-xs font-black uppercase tracking-widest transition-colors ${order.status === "completed" ? "text-foreground/80" : "text-muted-foreground/30"}`}>Fulfillment Complete</p>
-                                        <p className="text-[10px] font-bold text-muted-foreground mt-0.5">{order.status === "completed" ? "Order finalized" : "Pending..."}</p>
+                                        <p className={`text-xs font-black uppercase tracking-widest transition-colors ${order.status === "COMPLETED" ? "text-foreground/80" : "text-muted-foreground/30"}`}>Fulfillment Complete</p>
+                                        <p className="text-[10px] font-bold text-muted-foreground mt-0.5">{order.status === "COMPLETED" ? "Order finalized" : "Pending..."}</p>
                                     </div>
                                 </div>
                             </div>

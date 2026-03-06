@@ -6,7 +6,8 @@ import { useForm } from "react-hook-form"
 import * as z from "zod"
 import { Check, ChevronsUpDown, X } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { MOCK_MERCHANTS } from "@/lib/constants"
+import { getMerchantsAction } from "@/lib/actions/merchant"
+import type { Merchant } from "@/lib/types"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -63,12 +64,27 @@ interface OrderCreationFormProps {
 
 export function OrderCreationForm({ onSuccess, initialData }: OrderCreationFormProps) {
     const [open, setOpen] = React.useState(false)
+    const [merchants, setMerchants] = React.useState<Merchant[]>([])
+    const [isLoadingMerchants, setIsLoadingMerchants] = React.useState(false)
+
+    React.useEffect(() => {
+        const fetchMerchants = async () => {
+            setIsLoadingMerchants(true)
+            const result = await getMerchantsAction()
+            if (result.merchants) {
+                // @ts-ignore
+                setMerchants(result.merchants)
+            }
+            setIsLoadingMerchants(false)
+        }
+        fetchMerchants()
+    }, [])
 
     const form = useForm<OrderFormValues>({
         resolver: zodResolver(orderSchema),
         defaultValues: {
-            targetType: initialData?.merchantId ? "specific" : "all",
-            merchantIds: initialData?.merchantId ? [initialData.merchantId] : [],
+            targetType: "all",
+            merchantIds: [],
             productName: initialData?.productName ?? "",
             quantity: initialData?.quantity ?? 1,
             unitPrice: initialData?.unitPrice ?? 0,
@@ -85,25 +101,7 @@ export function OrderCreationForm({ onSuccess, initialData }: OrderCreationFormP
     const totalAmount = (quantity || 0) * (unitPrice || 0)
     const expectedProfit = totalAmount * ((profitPercentage || 0) / 100)
 
-    const selectedMerchants = MOCK_MERCHANTS.filter((m) => merchantIds.includes(m.id))
-
-    async function onSubmit(data: OrderFormValues) {
-        try {
-            const orderData = {
-                ...data,
-                merchantNames: data.targetType === "all" ? "All Merchants" : selectedMerchants.map(m => m.name).join(", "),
-                totalAmount,
-                expectedProfit,
-                status: "pending" as const,
-            }
-            console.log(initialData ? "Updating Order:" : "Creating Order:", orderData)
-            await new Promise((resolve) => setTimeout(resolve, 800))
-            toast.success(initialData ? "Order updated successfully" : "Order created successfully")
-            onSuccess()
-        } catch {
-            toast.error(initialData ? "Failed to update order" : "Failed to create order")
-        }
-    }
+    const selectedMerchants = merchants.filter((m) => merchantIds.includes(m.id))
 
     const toggleMerchant = (id: string) => {
         const current = form.getValues("merchantIds") || []
@@ -111,6 +109,26 @@ export function OrderCreationForm({ onSuccess, initialData }: OrderCreationFormP
             form.setValue("merchantIds", current.filter((m) => m !== id))
         } else {
             form.setValue("merchantIds", [...current, id])
+        }
+    }
+
+    async function onSubmit(data: OrderFormValues) {
+        try {
+            const response = await fetch("/api/admin/orders", {
+                method: initialData ? "PATCH" : "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(data),
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || "Failed to save order");
+            }
+
+            toast.success(initialData ? "Order updated successfully" : "Order created successfully");
+            onSuccess();
+        } catch (error: any) {
+            toast.error(error.message || (initialData ? "Failed to update order" : "Failed to create order"));
         }
     }
 
@@ -188,7 +206,9 @@ export function OrderCreationForm({ onSuccess, initialData }: OrderCreationFormP
                                                     <CommandList>
                                                         <CommandEmpty>No merchant found.</CommandEmpty>
                                                         <CommandGroup>
-                                                            {MOCK_MERCHANTS.filter((m) => m.status === "active").map((merchant) => (
+                                                            {isLoadingMerchants ? (
+                                                                <CommandItem disabled>Loading merchants...</CommandItem>
+                                                            ) : merchants.filter((m) => m.status === "ACTIVE").map((merchant) => (
                                                                 <CommandItem
                                                                     key={merchant.id}
                                                                     value={merchant.name}

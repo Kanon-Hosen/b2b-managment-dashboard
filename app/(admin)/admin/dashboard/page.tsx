@@ -23,7 +23,7 @@ export default function AdminDashboardPage() {
       {/* Stats Grid */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          title="Total Revenue"
+          title="Total Received"
           value={formatCurrency(stats.totalRevenue)}
           change={stats.revenueChange}
           icon="DollarSign"

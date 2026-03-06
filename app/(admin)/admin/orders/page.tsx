@@ -1,14 +1,13 @@
 "use client"
 
 import * as React from "react"
-import { useParams, useRouter } from "next/navigation"
-import { MOCK_ORDERS, ORDER_STATUS_CONFIG, MOCK_ADMIN_SETTINGS } from "@/lib/constants"
+import { useRouter } from "next/navigation"
+import { ORDER_STATUS_CONFIG } from "@/lib/constants"
 import type { OrderStatus, Order } from "@/lib/types"
 import { StatusBadge } from "@/components/shared/status-badge"
 import {
   DataTableToolbar,
   PageHeader,
-  EmptyState,
   formatCurrency,
   formatDate,
 } from "@/components/shared/data-table-toolbar"
@@ -34,23 +33,19 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import {
-  ShoppingCart,
   Plus,
   Copy,
-  CheckCircle,
-  PackageCheck,
-  Eye,
-  MoreHorizontal,
   TrendingUp,
   Trash2,
-  Play,
   User,
   Package,
   CreditCard,
-  Calendar as CalendarIcon,
-  LayoutGrid,
-  ListFilter,
   Clock,
+  ListFilter,
+  Eye,
+  MoreHorizontal,
+  PackageCheck,
+  CheckCircle,
 } from "lucide-react"
 import {
   DropdownMenu,
@@ -84,7 +79,7 @@ import {
 } from "@/components/ui/tabs"
 
 export default function AdminOrdersPage() {
-  const [orders, setOrders] = React.useState<Order[]>(MOCK_ORDERS)
+  const [orders, setOrders] = React.useState<Order[]>([])
   const [search, setSearch] = React.useState("")
   const [statusFilter, setStatusFilter] = React.useState("all")
   const [selectedOrder, setSelectedOrder] = React.useState<Order | null>(null)
@@ -96,14 +91,41 @@ export default function AdminOrdersPage() {
 
   const today = new Date().toISOString().split("T")[0]
 
+  const fetchOrders = async () => {
+    try {
+      const res = await fetch("/api/admin/orders")
+      if (res.ok) {
+        const data = await res.json()
+        setOrders(data)
+      }
+    } catch (error) {
+      console.error("Failed to fetch orders:", error)
+    }
+  }
+
+  React.useEffect(() => {
+    fetchOrders()
+  }, [])
+
+  // Re-fetch when dialogs close (assuming they might have changed data)
+  React.useEffect(() => {
+    if (!isCreateOpen && !editingOrder) {
+      fetchOrders()
+    }
+  }, [isCreateOpen, editingOrder])
+
   const filteredOrders = React.useMemo(() => {
-    return orders.filter((order) => {
-      const merchantNameStr = Array.isArray(order.merchantName)
-        ? order.merchantName.join(", ")
-        : order.merchantName
+    return (orders || []).filter((order) => {
+      let displayedName = "Global / Unassigned"
+      if ((order as any).merchant?.name) {
+        displayedName = (order as any).merchant.name
+      } else if (order.allowedMerchants && order.allowedMerchants.length > 0) {
+        displayedName = "Targeted Merchants"
+      }
+
       const matchesSearch =
         order.id.toLowerCase().includes(search.toLowerCase()) ||
-        merchantNameStr.toLowerCase().includes(search.toLowerCase()) ||
+        displayedName.toLowerCase().includes(search.toLowerCase()) ||
         order.productName.toLowerCase().includes(search.toLowerCase())
       const matchesFilter = statusFilter === "all" || order.status === statusFilter
 
@@ -114,44 +136,71 @@ export default function AdminOrdersPage() {
     })
   }, [orders, search, statusFilter, activeTab, today])
 
-  const updateStatus = (id: string, newStatus: OrderStatus) => {
-    setOrders((prev) =>
-      prev.map((o) =>
-        o.id === id ? { ...o, status: newStatus, updatedAt: new Date().toISOString() } : o
-      )
-    )
-    // Also update selectedOrder if it's the same one
-    setSelectedOrder((prev) =>
-      prev?.id === id ? { ...prev, status: newStatus, updatedAt: new Date().toISOString() } : prev
-    )
+  const updateStatus = async (id: string, newStatus: string) => {
+    try {
+      const res = await fetch(`/api/admin/orders/${id}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: newStatus }),
+      });
+      if (res.ok) {
+        setOrders((prev) =>
+          prev.map((o) =>
+            o.id === id ? { ...o, status: newStatus as OrderStatus, updatedAt: new Date().toISOString() } : o
+          )
+        )
+        // Update selectedOrder if it's the one being modified
+        if (selectedOrder?.id === id) {
+          setSelectedOrder(prev => prev ? { ...prev, status: newStatus as OrderStatus, updatedAt: new Date().toISOString() } : null)
+        }
+        toast.success(`Order status updated to ${newStatus}`)
+      } else {
+        throw new Error("Failed to update status")
+      }
+    } catch (error) {
+      toast.error("Failed to update status")
+    }
   }
 
-  const deleteOrder = (id: string) => {
-    setOrders((prev) => prev.filter((o) => o.id !== id))
-    if (selectedOrder?.id === id) setSelectedOrder(null)
-    toast.success(`Order ${id} deleted successfully`)
+  const deleteOrder = async (id: string) => {
+    try {
+      const res = await fetch(`/api/admin/orders/${id}`, { method: "DELETE" });
+      if (res.ok) {
+        setOrders((prev) => prev.filter((o) => o.id !== id))
+        if (selectedOrder?.id === id) setSelectedOrder(null)
+        toast.success(`Order deleted successfully`)
+      } else {
+        throw new Error("Failed to delete order")
+      }
+    } catch (error) {
+      toast.error("Failed to delete order")
+    }
   }
 
   const renderMerchantName = (order: Order) => {
-    if (Array.isArray(order.merchantName)) {
-      if (order.merchantName.length > 1) {
-        return (
-          <div className="flex items-center gap-1.5">
-            <Badge variant="outline" className="text-[10px] h-4 px-1 bg-primary/5 text-primary border-primary/20">
-              {order.merchantName.length} Merchants
-            </Badge>
-            <span className="truncate max-w-[120px]">{order.merchantName[0]}...</span>
-          </div>
-        )
-      }
-      return order.merchantName[0]
+    const merchant = (order as any).merchant
+    // If the order has actually been claimed / assigned:
+    if (merchant) {
+      return merchant.name
+      // If it has not been claimed, but is restricted to specific merchants:
+    } else if (order.allowedMerchants && order.allowedMerchants.length > 0) {
+      return (
+        <Badge variant="outline" className="text-[10px] h-4 px-1 bg-amber-500/10 text-amber-500 border-amber-500/20">
+          Targeted ({order.allowedMerchants.length})
+        </Badge>
+      )
     }
-    return order.merchantName
+    // Otherwise it is truly global
+    return (
+      <Badge variant="outline" className="text-[10px] h-4 px-1 bg-primary/5 text-primary border-primary/20">
+        Global / Unassigned
+      </Badge>
+    )
   }
 
   const filterOptions = Object.entries(ORDER_STATUS_CONFIG).map(([value, config]) => ({
     value,
-    label: config.label,
+    label: (config as any).label,
   }))
 
   return (
@@ -196,258 +245,232 @@ export default function AdminOrdersPage() {
                 searchPlaceholder="Search by order ID, merchant, or product..."
                 searchValue={search}
                 onSearchChange={setSearch}
-                filterOptions={filterOptions}
                 filterValue={statusFilter}
                 onFilterChange={setStatusFilter}
-                filterLabel="Status"
+                filterOptions={filterOptions}
               />
 
-              {filteredOrders.length === 0 ? (
-                <EmptyState
-                  title="No orders found"
-                  description="Try adjusting your search or filter criteria."
-                  icon={ShoppingCart}
-                />
-              ) : (
+              <div className="rounded-xl border border-border/60 overflow-hidden">
                 <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Order ID</TableHead>
-                      <TableHead>Merchant</TableHead>
-                      <TableHead>Product</TableHead>
-                      <TableHead>Amount</TableHead>
-                      <TableHead>Profit</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead className="hidden lg:table-cell">Date</TableHead>
-                      <TableHead className="w-10" />
+                  <TableHeader className="bg-muted/40">
+                    <TableRow className="hover:bg-transparent border-border/60">
+                      <TableHead className="font-bold text-foreground h-11">Order ID</TableHead>
+                      <TableHead className="font-bold text-foreground h-11">Merchant</TableHead>
+                      <TableHead className="font-bold text-foreground h-11">Product</TableHead>
+                      <TableHead className="font-bold text-foreground h-11 text-right">Total</TableHead>
+                      <TableHead className="font-bold text-foreground h-11 text-center">Status</TableHead>
+                      <TableHead className="font-bold text-foreground h-11 text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {filteredOrders.map((order) => (
-                      <TableRow key={order.id} className="cursor-pointer hover:bg-muted/40" onClick={() => router.push(`/admin/orders/${order.id}`)}>
-                        <TableCell className="font-medium text-foreground">{order.id}</TableCell>
-                        <TableCell>{renderMerchantName(order)}</TableCell>
-                        <TableCell className="max-w-[160px]">
-                          <div className="flex flex-col">
-                            <span className="font-medium truncate">{order.productName}</span>
-                            <span className="text-xs text-muted-foreground">Qty: {order.quantity}</span>
+                    {filteredOrders.length > 0 ? (
+                      filteredOrders.map((order) => (
+                        <TableRow key={order.id} className="hover:bg-muted/20 border-border/60 transition-colors">
+                          <TableCell className="font-medium align-middle">
+                            <span className="text-[10px] text-muted-foreground block leading-none mb-1 uppercase tracking-tighter">
+                              {formatDate(order.createdAt)}
+                            </span>
+                            <span className="font-mono text-xs">{order.id.slice(0, 8)}...</span>
+                          </TableCell>
+                          <TableCell className="align-middle">
+                            {renderMerchantName(order)}
+                          </TableCell>
+                          <TableCell className="align-middle">
+                            <p className="font-medium text-sm leading-none">{order.productName}</p>
+                            <p className="text-[10px] text-muted-foreground mt-1 lowercase">Qty: {order.quantity}</p>
+                          </TableCell>
+                          <TableCell className="text-right align-middle font-bold text-xs">
+                            {formatCurrency(order.totalAmount)}
+                          </TableCell>
+                          <TableCell className="text-center align-middle">
+                            <StatusBadge status={order.status as OrderStatus} type="order" />
+                          </TableCell>
+                          <TableCell className="text-right align-middle">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon" className="size-8 hover:bg-primary/10 hover:text-primary transition-colors">
+                                  <MoreHorizontal className="size-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" className="w-48 overflow-hidden rounded-xl border-border/60">
+                                <DropdownMenuItem onClick={() => setSelectedOrder(order)} className="flex items-center gap-2 cursor-pointer">
+                                  <Eye className="size-4 text-muted-foreground" /> View Details
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => { setSelectedOrder(order) }} className="flex items-center gap-2 cursor-pointer">
+                                  <TrendingUp className="size-4 text-muted-foreground" /> Update Status
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem onClick={() => setEditingOrder(order)} className="flex items-center gap-2 cursor-pointer">
+                                  <Plus className="size-4 text-muted-foreground" /> Edit Order
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  onClick={() => setDeleteTarget(order.id)}
+                                  className="flex items-center gap-2 cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive"
+                                >
+                                  <Trash2 className="size-4" /> Delete Order
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    ) : (
+                      <TableRow>
+                        <TableCell colSpan={6} className="h-[300px] text-center p-0">
+                          <div className="flex flex-col items-center justify-center p-8 bg-muted/5">
+                            <div className="size-16 rounded-full bg-muted flex items-center justify-center mb-4">
+                              <Package className="size-8 text-muted-foreground opacity-20" />
+                            </div>
+                            <h3 className="font-bold text-lg mb-1">No orders found</h3>
+                            <p className="text-sm text-muted-foreground max-w-[300px]">
+                              We couldn't find any orders matching your current filters.
+                            </p>
                           </div>
                         </TableCell>
-                        <TableCell className="font-medium">{formatCurrency(order.totalAmount)}</TableCell>
-                        <TableCell>
-                          <span className="text-xs text-primary font-semibold">
-                            +{formatCurrency(order.expectedProfit)}
-                          </span>
-                        </TableCell>
-                        <TableCell>
-                          <StatusBadge status={order.status as OrderStatus} type="order" />
-                        </TableCell>
-                        <TableCell className="hidden text-muted-foreground lg:table-cell">
-                          {formatDate(order.createdAt)}
-                        </TableCell>
-                        <TableCell onClick={(e) => e.stopPropagation()}>
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="size-8">
-                                <MoreHorizontal className="size-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => router.push(`/admin/orders/${order.id}`)}>
-                                <Eye className="mr-2 size-4" /> View Details
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => setEditingOrder(order)}>
-                                Edit Order
-                              </DropdownMenuItem>
-
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem
-                                className="text-primary"
-                                onClick={() => {
-                                  updateStatus(order.id, "processing")
-                                  toast.info(`Order ${order.id} is now in progress`)
-                                }}
-                              >
-                                <Play className="mr-2 size-4" /> Set to Processing
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                className="text-emerald-600"
-                                onClick={() => {
-                                  updateStatus(order.id, "completed")
-                                  toast.success(`Order ${order.id} marked as completed`)
-                                }}
-                              >
-                                <PackageCheck className="mr-2 size-4" /> Set to Completed
-                              </DropdownMenuItem>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem
-                                className="text-destructive font-medium"
-                                onClick={() => setDeleteTarget(order.id)}
-                              >
-                                <Trash2 className="mr-2 size-4" /> Delete Order
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
                       </TableRow>
-                    ))}
+                    )}
                   </TableBody>
                 </Table>
-              )}
+              </div>
             </div>
           </CardContent>
         </Tabs>
       </Card>
 
-      {/* ── Order Detail Dialog ──────────────────────────────── */}
+      {/* ── Order Details Dialog ────────────────────────────── */}
       <Dialog open={!!selectedOrder} onOpenChange={(open) => !open && setSelectedOrder(null)}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              {selectedOrder?.id}
-              {selectedOrder && (
-                <StatusBadge status={selectedOrder.status as OrderStatus} type="order" />
-              )}
-            </DialogTitle>
-            {selectedOrder && (
-              <DialogDescription className="text-sm font-medium text-primary">
-                Created on {formatDate(selectedOrder.createdAt)}
-              </DialogDescription>
-            )}
-          </DialogHeader>
-
+        <DialogContent className="max-w-2xl p-0 overflow-hidden border-none shadow-2xl rounded-2xl">
           {selectedOrder && (
-            <div className="space-y-6 pt-4">
-              {/* Status Management - Premium Card */}
-              <Card className="bg-primary/[0.02] border-primary/10 overflow-hidden shadow-none">
-                <CardContent className="p-4 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="p-1.5 rounded-md bg-primary/10 text-primary">
-                        <TrendingUp className="size-4" />
-                      </div>
-                      <p className="text-sm font-semibold">Change Order Status</p>
+            <div className="flex flex-col max-h-[90vh]">
+              <div className="bg-primary/5 p-6 border-b border-primary/10">
+                <DialogHeader>
+                  <div className="flex items-center justify-between mb-2">
+                    <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20 text-[10px] font-black uppercase tracking-widest px-2 py-0.5">
+                      Order Details
+                    </Badge>
+                    <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-mono">
+                      <Clock className="size-3" /> {formatDate(selectedOrder.createdAt)}
                     </div>
-                    <StatusBadge status={selectedOrder.status as OrderStatus} type="order" />
                   </div>
-
-                  <Select
-                    value={selectedOrder.status}
-                    onValueChange={(value) => {
-                      updateStatus(selectedOrder.id, value as OrderStatus)
-                      toast.success(`Status updated to ${ORDER_STATUS_CONFIG[value as keyof typeof ORDER_STATUS_CONFIG].label}`)
-                    }}
-                  >
-                    <SelectTrigger className="w-full h-11 border-primary/20 focus:ring-primary/20 hover:bg-muted/50 transition-colors">
-                      <SelectValue placeholder="Select status" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="pending">Pending</SelectItem>
-                      <SelectItem value="processing">Processing</SelectItem>
-                      <SelectItem value="completed">Completed</SelectItem>
-                      <SelectItem value="waiting_for_payment">Waiting for Payment</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <p className="text-[10px] text-muted-foreground flex items-center gap-1">
-                    <Clock className="size-3" /> Last updated: {formatDate(selectedOrder.updatedAt)}
-                  </p>
-                </CardContent>
-              </Card>
-
-              {/* Merchant & Product Section */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <section className="space-y-3 p-4 rounded-xl border border-border/60 bg-muted/20">
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <User className="size-4" />
-                    <span className="text-xs font-bold uppercase tracking-wider">Merchants</span>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {Array.isArray(selectedOrder.merchantName) ? (
-                      selectedOrder.merchantName.map((name, i) => (
-                        <Badge key={i} variant="secondary" className="bg-background border-border/60 text-foreground font-medium text-[11px] px-2">
-                          {name}
-                        </Badge>
-                      ))
-                    ) : (
-                      <Badge variant="secondary" className="bg-background border-border/60 text-foreground font-medium text-[11px] px-2">
-                        {selectedOrder.merchantName}
-                      </Badge>
-                    )}
-                  </div>
-                </section>
-
-                <section className="space-y-3 p-4 rounded-xl border border-border/60 bg-muted/20">
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <Package className="size-4" />
-                    <span className="text-xs font-bold uppercase tracking-wider">Product Info</span>
-                  </div>
-                  <div>
-                    <p className="font-bold text-foreground text-sm">{selectedOrder.productName}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">Quantity: {selectedOrder.quantity} units</p>
-                  </div>
-                </section>
+                  <DialogTitle className="text-2xl font-black tracking-tight flex items-center gap-3">
+                    {selectedOrder.productName}
+                    <span className="text-muted-foreground font-mono text-sm font-normal">#{selectedOrder.id.slice(0, 8)}</span>
+                  </DialogTitle>
+                </DialogHeader>
               </div>
 
-              {/* Financial Breakdown - Grid */}
-              <section className="space-y-3 p-4 rounded-xl border border-primary/10 bg-primary/[0.01]">
-                <div className="flex items-center gap-2 text-primary/80">
-                  <CreditCard className="size-4" />
-                  <span className="text-xs font-bold uppercase tracking-wider">Financial Overview</span>
-                </div>
+              <div className="p-6 space-y-6 overflow-y-auto">
+                <Card className="border-primary/10 bg-primary/[0.02] shadow-none overflow-hidden">
+                  <CardContent className="p-4 space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className="p-1.5 rounded-md bg-primary/10 text-primary">
+                          <TrendingUp className="size-4" />
+                        </div>
+                        <p className="text-sm font-semibold">Order Status</p>
+                      </div>
+                      <StatusBadge status={selectedOrder.status as OrderStatus} type="order" />
+                    </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  <div className="p-3 rounded-lg bg-background border border-border/50">
-                    <p className="text-[10px] text-muted-foreground uppercase tracking-tighter">Unit Price</p>
-                    <p className="text-sm font-bold mt-0.5">{formatCurrency(selectedOrder.unitPrice)}</p>
-                  </div>
-                  <div className="p-3 rounded-lg bg-background border border-border/50">
-                    <p className="text-[10px] text-muted-foreground uppercase tracking-tighter">Total Amount</p>
-                    <p className="text-sm font-bold mt-0.5">{formatCurrency(selectedOrder.totalAmount)}</p>
-                  </div>
-                  <div className="p-3 rounded-lg bg-background border border-border/50">
-                    <p className="text-[10px] text-muted-foreground uppercase tracking-tighter">Profit Share</p>
-                    <p className="text-sm font-bold mt-0.5 text-primary">{selectedOrder.profitPercentage}%</p>
-                  </div>
-                </div>
+                    <Select
+                      value={selectedOrder.status}
+                      onValueChange={(value) => updateStatus(selectedOrder.id, value)}
+                    >
+                      <SelectTrigger className="w-full h-11 border-primary/20 focus:ring-primary/20 hover:bg-muted/50 transition-colors">
+                        <SelectValue placeholder="Update status" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="PENDING_PAYMENT">Pending Payment</SelectItem>
+                        <SelectItem value="PAYMENT_SUBMITTED">Payment Submitted</SelectItem>
+                        <SelectItem value="PAYMENT_VERIFICATION">Payment Verification</SelectItem>
+                        <SelectItem value="PAID_APPROVED">Paid / Approved</SelectItem>
+                        <SelectItem value="REJECTED_FAILED">Rejected / Failed</SelectItem>
+                        <SelectItem value="COMPLETED">Completed</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </CardContent>
+                </Card>
 
-                <div className="flex items-center justify-between rounded-lg bg-primary text-primary-foreground p-3.5 shadow-lg shadow-primary/10">
-                  <div className="flex items-center gap-2">
-                    <TrendingUp className="size-5" />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <section className="space-y-3 p-4 rounded-xl border border-border/60 bg-muted/20">
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <User className="size-4" />
+                      <span className="text-xs font-bold uppercase tracking-wider">Merchant</span>
+                    </div>
                     <div>
-                      <p className="text-[10px] opacity-80 uppercase font-bold leading-none">Net Expected Profit</p>
-                      <p className="text-lg font-black tracking-tight mt-1">{formatCurrency(selectedOrder.expectedProfit)}</p>
+                      {renderMerchantName(selectedOrder)}
+                    </div>
+                  </section>
+
+                  <section className="space-y-3 p-4 rounded-xl border border-border/60 bg-muted/20">
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <Package className="size-4" />
+                      <span className="text-xs font-bold uppercase tracking-wider">Product Info</span>
+                    </div>
+                    <div>
+                      <p className="font-bold text-foreground text-sm">{selectedOrder.productName}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">Quantity: {selectedOrder.quantity} units</p>
+                    </div>
+                  </section>
+                </div>
+
+                <section className="space-y-3 p-4 rounded-xl border border-primary/10 bg-primary/[0.01]">
+                  <div className="flex items-center gap-2 text-primary/80">
+                    <CreditCard className="size-4" />
+                    <span className="text-xs font-bold uppercase tracking-wider">Financial Overview</span>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    <div className="p-3 rounded-lg bg-background border border-border/50">
+                      <p className="text-[10px] text-muted-foreground uppercase tracking-tighter">Unit Price</p>
+                      <p className="text-sm font-bold mt-0.5">{formatCurrency(selectedOrder.unitPrice)}</p>
+                    </div>
+                    <div className="p-3 rounded-lg bg-background border border-border/50">
+                      <p className="text-[10px] text-muted-foreground uppercase tracking-tighter">Total Amount</p>
+                      <p className="text-sm font-bold mt-0.5">{formatCurrency(selectedOrder.totalAmount)}</p>
+                    </div>
+                    <div className="p-3 rounded-lg bg-background border border-border/50">
+                      <p className="text-[10px] text-muted-foreground uppercase tracking-tighter">Profit Share</p>
+                      <p className="text-sm font-bold mt-0.5 text-primary">{selectedOrder.profitPercentage}%</p>
                     </div>
                   </div>
-                </div>
-              </section>
 
-              {/* TxID & Footer Actions */}
-              {selectedOrder.txId && (
-                <section className="space-y-2">
-                  <div className="flex items-center gap-2 text-muted-foreground px-1">
-                    <ListFilter className="size-3.5" />
-                    <span className="text-[10px] font-bold uppercase tracking-wider">Transaction ID</span>
-                  </div>
-                  <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-muted/40 p-3 overflow-hidden">
-                    <code className="font-mono text-xs text-foreground flex-1 truncate">
-                      {selectedOrder.txId}
-                    </code>
-                    <Button
-                      variant="ghost" size="icon" className="size-8 shrink-0 hover:bg-primary/10 hover:text-primary transition-colors"
-                      onClick={() => {
-                        navigator.clipboard.writeText(selectedOrder.txId!)
-                        toast.success("TxID copied to clipboard")
-                      }}
-                    >
-                      <Copy className="size-4" />
-                    </Button>
+                  <div className="flex items-center justify-between rounded-lg bg-primary text-primary-foreground p-3.5 shadow-lg shadow-primary/10">
+                    <div className="flex items-center gap-2">
+                      <TrendingUp className="size-5" />
+                      <div>
+                        <p className="text-[10px] opacity-80 uppercase font-bold leading-none">Net Expected Profit</p>
+                        <p className="text-lg font-black tracking-tight mt-1">{formatCurrency(selectedOrder.expectedProfit)}</p>
+                      </div>
+                    </div>
                   </div>
                 </section>
-              )}
 
-              <Separator className="opacity-50" />
+                {(selectedOrder as any).txId && (
+                  <section className="space-y-2">
+                    <div className="flex items-center gap-2 text-muted-foreground px-1">
+                      <ListFilter className="size-3.5" />
+                      <span className="text-[10px] font-bold uppercase tracking-wider">Transaction ID</span>
+                    </div>
+                    <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-muted/40 p-3 overflow-hidden">
+                      <code className="font-mono text-xs text-foreground flex-1 truncate">
+                        {(selectedOrder as any).txId}
+                      </code>
+                      <Button
+                        variant="ghost" size="icon" className="size-8 shrink-0 hover:bg-primary/10 hover:text-primary transition-colors"
+                        onClick={() => {
+                          navigator.clipboard.writeText((selectedOrder as any).txId!)
+                          toast.success("TxID copied to clipboard")
+                        }}
+                      >
+                        <Copy className="size-4" />
+                      </Button>
+                    </div>
+                  </section>
+                )}
+              </div>
 
-              <div className="flex justify-between items-center pb-2 px-1">
+              <div className="p-6 bg-muted/30 border-t border-border/60 flex justify-between items-center">
                 <Button
                   variant="ghost"
                   className="text-destructive hover:bg-destructive/10 hover:text-destructive h-10 px-4 transition-all"
@@ -468,9 +491,13 @@ export default function AdminOrdersPage() {
                   <Button
                     variant="default"
                     className="h-10 px-5 font-bold shadow-md shadow-primary/5 hover:translate-y-[-1px] transition-all"
-                    onClick={() => { setEditingOrder(selectedOrder); setSelectedOrder(null) }}
+                    onClick={() => {
+                      const orderToEdit = selectedOrder
+                      setSelectedOrder(null)
+                      setEditingOrder(orderToEdit)
+                    }}
                   >
-                    Edit Order Details
+                    Edit Details
                   </Button>
                 </div>
               </div>
@@ -479,7 +506,7 @@ export default function AdminOrdersPage() {
         </DialogContent>
       </Dialog>
 
-      {/* ── Create Order Dialog ──────────────────────────────── */}
+      {/* ── Create Order Dialog ────────────────────────────── */}
       <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
@@ -518,14 +545,13 @@ export default function AdminOrdersPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
             <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete order{" "}
-              <span className="font-semibold text-foreground">{deleteTarget}</span> and remove the data from our servers.
+              This action cannot be undone. This will permanently delete the order record.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="bg-destructive text-white hover:bg-destructive/90"
               onClick={() => {
                 if (deleteTarget) {
                   deleteOrder(deleteTarget)

@@ -25,14 +25,7 @@ export default function MerchantDashboardPage() {
         description="Overview of your store performance"
       />
 
-      {/* Stats Grid */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          title="Revenue"
-          value={formatCurrency(stats.totalRevenue)}
-          change={stats.revenueChange}
-          icon="DollarSign"
-        />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <StatCard
           title="Total Orders"
           value={stats.totalOrders.toLocaleString()}
@@ -40,16 +33,28 @@ export default function MerchantDashboardPage() {
           icon="ShoppingCart"
         />
         <StatCard
-          title="Available Balance"
-          value={formatCurrency(12340)}
-          change={4.2}
-          icon="DollarSign"
+          title="Completed Orders"
+          value={(merchantOrders.filter(o => o.status === 'COMPLETED').length).toLocaleString()}
+          change={2.5}
+          icon="CheckCircle2"
         />
         <StatCard
-          title="Pending Withdrawals"
-          value={stats.pendingWithdrawals.toString()}
-          change={stats.withdrawalsChange}
-          icon="ArrowDownToLine"
+          title="Pending Orders"
+          value={(merchantOrders.filter(o => o.status !== 'COMPLETED' && o.status !== 'REJECTED_FAILED').length).toLocaleString()}
+          change={-1.2}
+          icon="Clock"
+        />
+        <StatCard
+          title="Wallet Balance"
+          value={formatCurrency(12340)}
+          change={4.2}
+          icon="Wallet"
+        />
+        <StatCard
+          title="Total Profit"
+          value={formatCurrency(stats.totalRevenue)}
+          change={stats.revenueChange}
+          icon="TrendingUp"
         />
       </div>
 

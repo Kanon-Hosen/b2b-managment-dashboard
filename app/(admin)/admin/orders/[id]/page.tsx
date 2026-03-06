@@ -32,9 +32,35 @@ export default function AdminOrderDetailPage() {
     const router = useRouter()
     const orderId = params.id as string
 
-    const [order, setOrder] = React.useState<Order | null>(
-        MOCK_ORDERS.find((o) => o.id === orderId) || null
-    )
+    const [order, setOrder] = React.useState<any | null>(null)
+    const [isLoading, setIsLoading] = React.useState(true)
+
+    const fetchOrder = React.useCallback(async () => {
+        try {
+            setIsLoading(true)
+            const response = await fetch(`/api/admin/orders/${orderId}`)
+            if (!response.ok) throw new Error("Failed to fetch order")
+            const data = await response.json()
+            setOrder(data)
+        } catch (error) {
+            console.error(error)
+            toast.error("Order not found or access denied")
+        } finally {
+            setIsLoading(false)
+        }
+    }, [orderId])
+
+    React.useEffect(() => {
+        fetchOrder()
+    }, [fetchOrder])
+
+    if (isLoading) {
+        return (
+            <div className="flex items-center justify-center min-h-[400px]">
+                <p className="text-muted-foreground">Loading order details...</p>
+            </div>
+        )
+    }
 
     if (!order) {
         return (
@@ -51,9 +77,20 @@ export default function AdminOrderDetailPage() {
         )
     }
 
-    const handleStatusChange = (newStatus: OrderStatus) => {
-        setOrder((prev) => prev ? { ...prev, status: newStatus } : null)
-        toast.success(`Order status updated to ${newStatus.replace("_", " ")}`)
+    const handleStatusChange = async (newStatus: OrderStatus) => {
+        try {
+            const response = await fetch(`/api/admin/orders/${orderId}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ status: newStatus }),
+            })
+            if (!response.ok) throw new Error("Failed to update status")
+            const updatedOrder = await response.json()
+            setOrder(updatedOrder)
+            toast.success(`Order status updated to ${newStatus.replace("_", " ")}`)
+        } catch (error) {
+            toast.error("Failed to update order status")
+        }
     }
 
     const copyToClipboard = (text: string, label: string) => {
@@ -155,25 +192,17 @@ export default function AdminOrderDetailPage() {
                             </CardHeader>
                             <CardContent className="space-y-3">
                                 <div className="flex flex-wrap gap-2">
-                                    {Array.isArray(order.merchantName) ? (
-                                        order.merchantName.map((name) => (
-                                            <Badge key={name} variant="secondary" className="px-3 py-1 font-bold bg-background border border-border/80">
-                                                <User className="mr-1.5 size-3 opacity-60" /> {name}
-                                            </Badge>
-                                        ))
-                                    ) : (
+                                    {order.merchant ? (
                                         <Badge variant="secondary" className="px-3 py-1 font-bold bg-background border border-border/80">
-                                            <User className="mr-1.5 size-3 opacity-60" /> {order.merchantName}
+                                            <User className="mr-1.5 size-3 opacity-60" /> {order.merchant.name}
+                                        </Badge>
+                                    ) : (
+                                        <Badge variant="outline" className="px-3 py-1 font-bold border-dashed">
+                                            Unassigned
                                         </Badge>
                                     )}
                                 </div>
-                                <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest mt-4">Order Entity</p>
                                 <p className="text-xl font-black text-foreground">{order.productName}</p>
-                                {order.productDescription && (
-                                    <p className="text-sm text-muted-foreground italic leading-relaxed pt-2 border-t border-dashed border-border/60">
-                                        "{order.productDescription}"
-                                    </p>
-                                )}
                             </CardContent>
                         </Card>
 
@@ -302,14 +331,14 @@ export default function AdminOrderDetailPage() {
                                 </div>
 
                                 <div className="relative pl-10 group">
-                                    <div className={`absolute left-0 top-1 size-7 rounded-full border-2 bg-background flex items-center justify-center z-10 transition-transform group-hover:scale-110 ${order.status === "completed" ? "border-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.2)]" : "border-border"
+                                    <div className={`absolute left-0 top-1 size-7 rounded-full border-2 bg-background flex items-center justify-center z-10 transition-transform group-hover:scale-110 ${order.status === "COMPLETED" ? "border-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.2)]" : "border-border"
                                         }`}>
-                                        <CheckCircle2 className={`size-3.5 ${order.status === "completed" ? "text-emerald-500" : "text-muted-foreground/40"}`} />
+                                        <CheckCircle2 className={`size-3.5 ${order.status === "COMPLETED" ? "text-emerald-500" : "text-muted-foreground/40"}`} />
                                     </div>
                                     <div>
-                                        <p className={`text-xs font-black uppercase tracking-widest ${order.status === "completed" ? "text-foreground/80" : "text-muted-foreground/40"}`}>Fulfillment Complete</p>
+                                        <p className={`text-xs font-black uppercase tracking-widest ${order.status === "COMPLETED" ? "text-foreground/80" : "text-muted-foreground/40"}`}>Fulfillment Complete</p>
                                         <p className="text-xs font-bold text-muted-foreground mt-1">
-                                            {order.status === "completed" ? `Finalized at ${formatDate(order.updatedAt)}` : "Pending completion..."}
+                                            {order.status === "COMPLETED" ? `Finalized at ${formatDate(order.updatedAt)}` : "Pending completion..."}
                                         </p>
                                     </div>
                                 </div>

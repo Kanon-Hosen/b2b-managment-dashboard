@@ -51,6 +51,7 @@ import {
   MapPin,
   Chrome,
   Activity,
+  Phone,
 } from "lucide-react"
 
 // ─── static data ─────────────────────────────────────────────────────────────
@@ -131,12 +132,40 @@ export default function AdminSettingsPage() {
   const [qrFileName, setQrFileName] = React.useState<string | null>(null)
   const [qrPreview, setQrPreview] = React.useState<string | null>(null)
   const [currency, setCurrency] = React.useState<string>("USDT_TRC20")
-  const [walletAddress, setWalletAddress] = React.useState(
-    "0x742d35Cc6634C0532925a3b844Bc9e7595f2bD38"
-  )
+  const [walletAddress, setWalletAddress] = React.useState("")
+  const [bkashNumber, setBkashNumber] = React.useState("")
+  const [bkashType, setBkashType] = React.useState("SEND_MONEY")
+  const [nagadNumber, setNagadNumber] = React.useState("")
+  const [nagadType, setNagadType] = React.useState("SEND_MONEY")
+  const [usdtRate, setUsdtRate] = React.useState<string>("110")
   const [copied, setCopied] = React.useState(false)
   const [showAddress, setShowAddress] = React.useState(false)
   const [twoFAEnabled, setTwoFAEnabled] = React.useState(false)
+  const [isLoading, setIsLoading] = React.useState(true)
+  const [isSaving, setIsSaving] = React.useState(false)
+
+  React.useEffect(() => {
+    async function fetchSettings() {
+      try {
+        const res = await fetch("/api/admin/settings")
+        if (res.ok) {
+          const data = await res.json()
+          if (data.adminWalletCurrency) setCurrency(data.adminWalletCurrency)
+          if (data.adminWalletAddress) setWalletAddress(data.adminWalletAddress)
+          if (data.bkashNumber) setBkashNumber(data.bkashNumber)
+          if (data.bkashType) setBkashType(data.bkashType)
+          if (data.nagadNumber) setNagadNumber(data.nagadNumber)
+          if (data.nagadType) setNagadType(data.nagadType)
+          if (data.usdtToBdtRate) setUsdtRate(data.usdtToBdtRate.toString())
+        }
+      } catch (error) {
+        console.error("Failed to load settings:", error)
+      } finally {
+        setIsLoading(false)
+      }
+    }
+    fetchSettings()
+  }, [])
 
   const [notifs, setNotifs] = React.useState({
     newOrder: true,
@@ -246,7 +275,6 @@ export default function AdminSettingsPage() {
           {[
             { value: "payment", icon: Wallet, label: "Payment" },
             { value: "general", icon: Shield, label: "Security" },
-            { value: "notifications", icon: Bell, label: "Notifications" },
           ].map(({ value, icon: Icon, label }) => (
             <TabsTrigger
               key={value}
@@ -325,12 +353,9 @@ export default function AdminSettingsPage() {
                 <div className="relative">
                   <Input
                     id="adminWallet"
-                    value={
-                      showAddress
-                        ? walletAddress
-                        : walletAddress.slice(0, 6) + "•••••••••••••••••••••" + walletAddress.slice(-6)
-                    }
+                    value={walletAddress}
                     onChange={(e) => setWalletAddress(e.target.value)}
+                    type={showAddress ? "text" : "password"}
                     className="bg-background font-mono text-sm pr-20 h-10"
                   />
                   <div className="absolute right-1 top-1 flex gap-1">
@@ -355,6 +380,84 @@ export default function AdminSettingsPage() {
                 <p className="text-xs text-muted-foreground flex items-center gap-1">
                   <AlertCircle className="size-3" />
                   This address receives all merchant payment settlements
+                </p>
+              </div>
+
+              <Separator />
+
+              {/* Mobile Mobile Banking Numbers */}
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="bkashNumber" className="flex items-center gap-1.5 text-sm font-medium">
+                    <Phone className="size-3.5 text-muted-foreground" />
+                    bKash Number
+                  </Label>
+                  <div className="flex gap-2">
+                    <Input
+                      id="bkashNumber"
+                      value={bkashNumber}
+                      onChange={(e) => setBkashNumber(e.target.value)}
+                      placeholder="017XXXXXXXX"
+                      className="bg-background h-10 flex-1"
+                    />
+                    <Select value={bkashType} onValueChange={setBkashType}>
+                      <SelectTrigger className="w-[140px] h-10 bg-background">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="SEND_MONEY">Send Money</SelectItem>
+                        <SelectItem value="CASH_OUT">Cash Out</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="nagadNumber" className="flex items-center gap-1.5 text-sm font-medium">
+                    <Phone className="size-3.5 text-muted-foreground" />
+                    Nagad Number
+                  </Label>
+                  <div className="flex gap-2">
+                    <Input
+                      id="nagadNumber"
+                      value={nagadNumber}
+                      onChange={(e) => setNagadNumber(e.target.value)}
+                      placeholder="017XXXXXXXX"
+                      className="bg-background h-10 flex-1"
+                    />
+                    <Select value={nagadType} onValueChange={setNagadType}>
+                      <SelectTrigger className="w-[140px] h-10 bg-background">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="SEND_MONEY">Send Money</SelectItem>
+                        <SelectItem value="CASH_OUT">Cash Out</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </div>
+
+              {/* USDT/BDT Rate */}
+              <div className="space-y-2">
+                <Label htmlFor="usdtRate" className="flex items-center gap-1.5 text-sm font-medium">
+                  <TrendingUp className="size-3.5 text-muted-foreground" />
+                  Daily USDT to BDT Rate
+                </Label>
+                <div className="relative">
+                  <Input
+                    id="usdtRate"
+                    type="number"
+                    step="0.01"
+                    min="1"
+                    value={usdtRate}
+                    onChange={(e) => setUsdtRate(e.target.value)}
+                    className="bg-background h-10 pl-8"
+                  />
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground font-medium text-sm">৳</span>
+                </div>
+                <p className="text-xs text-muted-foreground flex items-center gap-1">
+                  <AlertCircle className="size-3" />
+                  This rate will be used for all crypto payments today.
                 </p>
               </div>
 
@@ -404,18 +507,46 @@ export default function AdminSettingsPage() {
               </div>
 
               <div className="flex justify-end gap-2 pt-2">
-                <Button variant="outline" size="sm">
+                <Button variant="outline" size="sm" type="button" onClick={() => window.location.reload()}>
                   <RefreshCw className="size-3.5 mr-1.5" />
                   Reset
                 </Button>
                 <Button
                   size="sm"
-                  onClick={() => {
+                  disabled={isSaving}
+                  onClick={async () => {
                     if (!currency) { toast.error("Please select a currency"); return }
-                    toast.success("Payment settings saved successfully")
+                    if (!usdtRate || isNaN(Number(usdtRate))) { toast.error("Please enter a valid rate"); return }
+
+                    setIsSaving(true);
+                    try {
+                      const res = await fetch("/api/admin/settings", {
+                        method: "PATCH",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          adminWalletCurrency: currency,
+                          adminWalletAddress: walletAddress,
+                          bkashNumber,
+                          bkashType,
+                          nagadNumber,
+                          nagadType,
+                          usdtToBdtRate: parseFloat(usdtRate)
+                        })
+                      });
+
+                      if (res.ok) {
+                        toast.success("Payment settings saved successfully")
+                      } else {
+                        toast.error("Failed to save settings")
+                      }
+                    } catch (error) {
+                      toast.error("An error occurred")
+                    } finally {
+                      setIsSaving(false)
+                    }
                   }}
                 >
-                  Save Payment Settings
+                  {isSaving ? "Saving..." : "Save Payment Settings"}
                 </Button>
               </div>
             </CardContent>
@@ -555,247 +686,6 @@ export default function AdminSettingsPage() {
                   onClick={() => toast.success("Password updated successfully")}
                 >
                   Update Password
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Two-Factor Authentication */}
-          <Card className="border-border/60 overflow-hidden">
-            <div className="h-0.5 w-full bg-gradient-to-r from-emerald-500 via-teal-500 to-transparent" />
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-500/10">
-                    <Smartphone className="size-4 text-emerald-500" />
-                  </div>
-                  <div>
-                    <CardTitle className="text-base">Two-Factor Authentication</CardTitle>
-                    <CardDescription className="text-xs mt-0.5">
-                      Add an extra layer of security to your account
-                    </CardDescription>
-                  </div>
-                </div>
-                <Switch
-                  checked={twoFAEnabled}
-                  onCheckedChange={(v) => {
-                    setTwoFAEnabled(v)
-                    toast.success(v ? "2FA enabled" : "2FA disabled")
-                  }}
-                />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className={`rounded-xl border p-4 transition-all ${twoFAEnabled
-                  ? "border-emerald-500/30 bg-emerald-500/5"
-                  : "border-border/40 bg-muted/20"
-                }`}>
-                <div className="flex items-start gap-3">
-                  {twoFAEnabled
-                    ? <ShieldCheck className="size-5 text-emerald-500 shrink-0 mt-0.5" />
-                    : <ShieldAlert className="size-5 text-amber-500  shrink-0 mt-0.5" />}
-                  <div>
-                    <p className={`text-sm font-medium ${twoFAEnabled ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"}`}>
-                      {twoFAEnabled ? "2FA is currently active" : "2FA is not enabled"}
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      {twoFAEnabled
-                        ? "Your account is protected with a time-based one-time password (TOTP)."
-                        : "Enable 2FA to protect your admin account with an authenticator app."}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Active Sessions */}
-          <Card className="border-border/60 overflow-hidden">
-            <div className="h-0.5 w-full bg-gradient-to-r from-blue-500 via-indigo-500 to-transparent" />
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-blue-500/10">
-                    <Monitor className="size-4 text-blue-500" />
-                  </div>
-                  <div>
-                    <CardTitle className="text-base">Active Sessions</CardTitle>
-                    <CardDescription className="text-xs mt-0.5">
-                      Devices currently signed in to your account
-                    </CardDescription>
-                  </div>
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="text-red-500 border-red-500/30 hover:bg-red-500/10 hover:text-red-500"
-                  onClick={() => toast.success("All other sessions revoked")}
-                >
-                  <LogOut className="size-3.5 mr-1.5" />
-                  Revoke All
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {ACTIVE_SESSIONS.map((s, i) => (
-                <React.Fragment key={s.device}>
-                  <div className="flex items-center justify-between py-2">
-                    <div className="flex items-center gap-3">
-                      <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-muted">
-                        <s.icon className="size-4 text-muted-foreground" />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <p className="text-sm font-medium">{s.device}</p>
-                          {s.current && (
-                            <Badge variant="outline" className="text-[10px] h-4 px-1.5 bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400">
-                              This device
-                            </Badge>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-2 mt-0.5">
-                          <MapPin className="size-3 text-muted-foreground" />
-                          <p className="text-xs text-muted-foreground">{s.location}</p>
-                          <span className="text-muted-foreground/40">·</span>
-                          <Clock className="size-3 text-muted-foreground" />
-                          <p className="text-xs text-muted-foreground">{s.time}</p>
-                        </div>
-                      </div>
-                    </div>
-                    {!s.current && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="text-xs text-red-500 hover:text-red-500 hover:bg-red-500/10"
-                        onClick={() => toast.success(`Session revoked`)}
-                      >
-                        Revoke
-                      </Button>
-                    )}
-                  </div>
-                  {i < ACTIVE_SESSIONS.length - 1 && <Separator />}
-                </React.Fragment>
-              ))}
-            </CardContent>
-          </Card>
-
-          {/* Recent Activity */}
-          <Card className="border-border/60 overflow-hidden">
-            <div className="h-0.5 w-full bg-gradient-to-r from-orange-500 via-rose-500 to-transparent" />
-            <CardHeader>
-              <div className="flex items-center gap-2">
-                <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-orange-500/10">
-                  <Activity className="size-4 text-orange-500" />
-                </div>
-                <div>
-                  <CardTitle className="text-base">Recent Security Activity</CardTitle>
-                  <CardDescription className="text-xs mt-0.5">
-                    Last 4 security-related events on your account
-                  </CardDescription>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {ACTIVITY_LOG.map((item) => (
-                <div key={item.event} className="flex items-center gap-3">
-                  <div className={`flex items-center justify-center w-8 h-8 rounded-lg ${item.color}`}>
-                    <item.icon className="size-3.5" />
-                  </div>
-                  <div className="flex-1">
-                    <p className="text-sm font-medium">{item.event}</p>
-                  </div>
-                  <p className="text-xs text-muted-foreground whitespace-nowrap">{item.time}</p>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* ── NOTIFICATIONS TAB ─────────────────────────────── */}
-        <TabsContent value="notifications" className="space-y-6 mt-0">
-          <Card className="border-border/60 overflow-hidden">
-            <div className="h-0.5 w-full bg-gradient-to-r from-amber-500 via-orange-500 to-transparent" />
-            <CardHeader>
-              <div className="flex items-center gap-2">
-                <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-amber-500/10">
-                  <Bell className="size-4 text-amber-500" />
-                </div>
-                <div>
-                  <CardTitle className="text-base">Notification Preferences</CardTitle>
-                  <CardDescription className="text-xs mt-0.5">
-                    Control which events trigger alerts for your account
-                  </CardDescription>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-1">
-              {[
-                {
-                  key: "newOrder" as const,
-                  label: "New Order Alerts",
-                  desc: "Get notified when a new order is created",
-                  badge: "Real-time",
-                  badgeColor: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
-                },
-                {
-                  key: "payment" as const,
-                  label: "Payment Confirmations",
-                  desc: "Get notified when a payment is confirmed on-chain",
-                  badge: "Blockchain",
-                  badgeColor: "bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/20",
-                },
-                {
-                  key: "withdrawal" as const,
-                  label: "Withdrawal Requests",
-                  desc: "Get notified when a merchant requests a withdrawal",
-                  badge: "Action required",
-                  badgeColor: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
-                },
-                {
-                  key: "suspicious" as const,
-                  label: "Suspicious Activity",
-                  desc: "Get notified about flagged or unusual transactions",
-                  badge: "Security",
-                  badgeColor: "bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20",
-                },
-                {
-                  key: "lowBalance" as const,
-                  label: "Low Balance Alerts",
-                  desc: "Notify when merchant balances drop below threshold",
-                  badge: "Finance",
-                  badgeColor: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20",
-                },
-                {
-                  key: "digest" as const,
-                  label: "Daily Email Digest",
-                  desc: "Receive a daily summary of all platform activity",
-                  badge: "Daily",
-                  badgeColor: "bg-muted text-muted-foreground border-border/60",
-                },
-              ].map((item, idx, arr) => (
-                <React.Fragment key={item.key}>
-                  <div className="flex items-center justify-between py-3.5">
-                    <div className="flex-1 pr-4 space-y-0.5">
-                      <div className="flex items-center gap-2">
-                        <Label className="text-sm font-medium cursor-pointer">{item.label}</Label>
-                        <Badge variant="outline" className={`text-[10px] py-0 h-4 px-1.5 ${item.badgeColor}`}>
-                          {item.badge}
-                        </Badge>
-                      </div>
-                      <p className="text-xs text-muted-foreground">{item.desc}</p>
-                    </div>
-                    <Switch
-                      checked={notifs[item.key]}
-                      onCheckedChange={(v) => setNotifs((prev) => ({ ...prev, [item.key]: v }))}
-                    />
-                  </div>
-                  {idx < arr.length - 1 && <Separator />}
-                </React.Fragment>
-              ))}
-
-              <div className="flex justify-end pt-4">
-                <Button size="sm" onClick={() => toast.success("Notification preferences saved")}>
-                  Save Preferences
                 </Button>
               </div>
             </CardContent>

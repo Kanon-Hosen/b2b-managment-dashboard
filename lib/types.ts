@@ -1,19 +1,19 @@
 export type OrderStatus =
-  | "pending"
-  | "processing"
-  | "waiting_for_payment"
-  | "payment_confirmed"
-  | "completed"
-  | "blocked"
-  | "not_approved"
+  | "PENDING_PAYMENT"
+  | "PAYMENT_SUBMITTED"
+  | "PAYMENT_VERIFICATION"
+  | "PAID_APPROVED"
+  | "REJECTED_FAILED"
+  | "COMPLETED"
+
 
 export type WithdrawalStatus =
-  | "pending"
-  | "approved"
-  | "completed"
-  | "rejected"
+  | "PENDING"
+  | "APPROVED"
+  | "COMPLETED"
+  | "REJECTED"
 
-export type MerchantStatus = "active" | "inactive" | "blocked"
+export type MerchantStatus = "ACTIVE" | "INACTIVE" | "BLOCKED"
 
 export type UserRole = "admin" | "merchant"
 
@@ -25,10 +25,10 @@ export const WithdrawalMethodTypes = ["BKASH", "NAGAD", "USDT"] as const
 export interface Order {
   id: string
   // Single or Multiple merchants per order (B2B)
-  merchantId: string | string[]
-  merchantName: string | string[]
+  merchantId: string | null
+  merchantName?: string
+  allowedMerchants?: string[]
   productName: string
-  productDescription?: string
   quantity: number
   unitPrice: number
   totalAmount: number        // quantity * unitPrice
@@ -36,6 +36,7 @@ export interface Order {
   expectedProfit: number     // totalAmount * (profitPercentage / 100)
   status: OrderStatus
   txId?: string              // merchant-submitted payment TxID
+  paymentMethod?: string     // "Crypto Payment", "bKash", etc.
   paymentDate?: string
   notes?: string
   createdAt: string
@@ -97,4 +98,6 @@ export interface AdminSettings {
   adminWalletCurrency: WalletNetwork
   adminQrCodeUrl?: string
   supportTel?: string
+  bkashNumber?: string
+  nagadNumber?: string
 }
