@@ -16,6 +16,8 @@ import {
   X,
   ChevronLeft,
   Eye,
+  MessageCircle,
+  ExternalLink,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
@@ -103,9 +105,34 @@ export function AppSidebar({ navItems, role, userName }: AppSidebarProps) {
   const [mobileOpen, setMobileOpen] = React.useState(false)
   const [mounted, setMounted] = React.useState(false)
 
+  // Global Settings State
+  const [platformName, setPlatformName] = React.useState("PayAdmin")
+  const [telegramUrl, setTelegramUrl] = React.useState<string | null>(null)
+  const [whatsappUrl, setWhatsappUrl] = React.useState<string | null>(null)
+
   React.useEffect(() => {
     setMounted(true)
-  }, [])
+
+    // Only merchants get the support block
+    if (role === "merchant") {
+      fetch("/api/admin/settings")
+        .then(res => res.json())
+        .then(data => {
+          if (data.platformName) setPlatformName(data.platformName)
+          if (data.telegramUrl) setTelegramUrl(data.telegramUrl)
+          if (data.whatsappUrl) setWhatsappUrl(data.whatsappUrl)
+        })
+        .catch(console.error)
+    } else {
+      // Admins still need the platform name even without the support block
+      fetch("/api/admin/settings")
+        .then(res => res.json())
+        .then(data => {
+          if (data.platformName) setPlatformName(data.platformName)
+        })
+        .catch(console.error)
+    }
+  }, [role])
 
   const sidebarContent = (
     <div className="flex h-full flex-col">
@@ -118,11 +145,11 @@ export function AppSidebar({ navItems, role, userName }: AppSidebarProps) {
       >
         <div className="flex items-center gap-2.5">
           <div className="flex size-8 items-center justify-center rounded-lg bg-primary">
-            <span className="text-sm font-bold text-primary-foreground">P</span>
+            <span className="text-sm font-bold text-primary-foreground">{platformName.charAt(0).toUpperCase()}</span>
           </div>
           {!collapsed && (
-            <span className="text-base font-semibold text-sidebar-foreground">
-              PayAdmin
+            <span className="text-base font-semibold text-sidebar-foreground truncate max-w-[170px]">
+              {platformName}
             </span>
           )}
         </div>
@@ -149,6 +176,53 @@ export function AppSidebar({ navItems, role, userName }: AppSidebarProps) {
             />
           ))}
         </TooltipProvider>
+
+        {/* Merchant Support Block */}
+        {role === "merchant" && (telegramUrl || whatsappUrl) && (
+          <div className="mt-8 mb-4 px-2">
+            {!collapsed && (
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70 mb-2 px-2">
+                Help & Support
+              </p>
+            )}
+            <div className="space-y-1">
+              {telegramUrl && (
+                <TooltipProvider delayDuration={0}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <a href={telegramUrl} target="_blank" rel="noreferrer" className={cn(
+                        "flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors text-muted-foreground hover:bg-blue-500/10 hover:text-blue-500 group",
+                        collapsed && "justify-center px-2.5"
+                      )}>
+                        <MessageCircle className="size-[18px] shrink-0" />
+                        {!collapsed && <span className="flex-1">Telegram</span>}
+                        {!collapsed && <ExternalLink className="size-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />}
+                      </a>
+                    </TooltipTrigger>
+                    {collapsed && <TooltipContent side="right" sideOffset={8}>Telegram Support</TooltipContent>}
+                  </Tooltip>
+                </TooltipProvider>
+              )}
+              {whatsappUrl && (
+                <TooltipProvider delayDuration={0}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <a href={whatsappUrl} target="_blank" rel="noreferrer" className={cn(
+                        "flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors text-muted-foreground hover:bg-emerald-500/10 hover:text-emerald-500 group",
+                        collapsed && "justify-center px-2.5"
+                      )}>
+                        <MessageCircle className="size-[18px] shrink-0" />
+                        {!collapsed && <span className="flex-1">WhatsApp</span>}
+                        {!collapsed && <ExternalLink className="size-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />}
+                      </a>
+                    </TooltipTrigger>
+                    {collapsed && <TooltipContent side="right" sideOffset={8}>WhatsApp Status</TooltipContent>}
+                  </Tooltip>
+                </TooltipProvider>
+              )}
+            </div>
+          </div>
+        )}
       </nav>
 
       {/* Footer */}
@@ -240,12 +314,11 @@ export function AppSidebar({ navItems, role, userName }: AppSidebarProps) {
             </SheetContent>
           </Sheet>
         )}
-        <div className="ml-3 flex items-center gap-2">
-
-          <div className="flex size-7 items-center justify-center rounded-lg bg-primary">
-            <span className="text-xs font-bold text-primary-foreground">P</span>
+        <div className="ml-3 flex items-center gap-2 overflow-hidden">
+          <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary">
+            <span className="text-xs font-bold text-primary-foreground">{platformName.charAt(0).toUpperCase()}</span>
           </div>
-          <span className="text-sm font-semibold text-foreground">PayAdmin</span>
+          <span className="text-sm font-semibold text-foreground truncate">{platformName}</span>
         </div>
       </div>
 

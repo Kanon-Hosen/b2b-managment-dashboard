@@ -1,66 +1,241 @@
 "use client"
 
+import * as React from "react"
 import { StatCard } from "@/components/shared/stat-card"
 import { RecentOrdersTable } from "@/components/admin/recent-orders-table"
-import { PageHeader } from "@/components/shared/data-table-toolbar"
-import { MOCK_ADMIN_STATS, MOCK_ORDERS } from "@/lib/constants"
-import { formatCurrency } from "@/components/shared/data-table-toolbar"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { PageHeader, formatCurrency } from "@/components/shared/data-table-toolbar"
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
-import { ArrowRight } from "lucide-react"
+import { ArrowRight, Loader2, TrendingUp, Users, Activity, ShoppingCart } from "lucide-react"
+import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid } from "recharts"
 
 export default function AdminDashboardPage() {
-  const stats = MOCK_ADMIN_STATS
+  const [loading, setLoading] = React.useState(true)
+  const [stats, setStats] = React.useState({
+    totalRevenue: 0,
+    revenueChange: 0,
+    totalOrders: 0,
+    ordersChange: 0,
+    activeMerchants: 0,
+    merchantsChange: 0,
+    pendingWithdrawals: 0,
+    withdrawalsChange: 0,
+  })
+  const [chartData, setChartData] = React.useState([])
+  const [recentOrders, setRecentOrders] = React.useState([])
+
+  React.useEffect(() => {
+    const fetchDashboardData = async () => {
+      try {
+        const [statsRes, ordersRes] = await Promise.all([
+          fetch("/api/admin/dashboard"),
+          fetch("/api/admin/orders")
+        ])
+
+        if (statsRes.ok) {
+          const data = await statsRes.json()
+          setStats(data.stats)
+          setChartData(data.chartData)
+        }
+
+        if (ordersRes.ok) {
+          const orders = await ordersRes.json()
+          setRecentOrders(orders.slice(0, 8)) // Get a slightly deeper list for the bento box
+        }
+      } catch (error) {
+        console.error("Dashboard mount error:", error)
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchDashboardData()
+  }, [])
+
+  if (loading) {
+    return (
+      <div className="flex h-[80vh] flex-col items-center justify-center gap-4 text-muted-foreground w-full">
+        <Loader2 className="size-10 animate-spin text-primary" />
+        <p className="text-sm font-semibold animate-pulse tracking-widest uppercase">Aggregating Live Databases...</p>
+      </div>
+    )
+  }
 
   return (
-    <div className="space-y-8">
-      <PageHeader
-        title="Dashboard"
-        description="Overview of your payment system performance"
-      />
+    <div className="space-y-8 pb-10">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <PageHeader
+          title="Platform Command Center"
+          description="Real-time analytics and dynamic merchant management oversight"
+        />
+        <div className="flex items-center gap-3">
+          <Link href="/admin/merchants">
+            <Button variant="outline" className="gap-2 rounded-full border-primary/20 hover:bg-primary/5 transition-all">
+              <Users className="size-4 text-primary" />
+              Manage Merchants
+            </Button>
+          </Link>
+          <Link href="/admin/payment-approvals">
+            <Button className="gap-2 rounded-full shadow-lg shadow-primary/20 hover:shadow-primary/40 hover:-translate-y-0.5 transition-all">
+              <Activity className="size-4" />
+              Review Approvals
+            </Button>
+          </Link>
+        </div>
+      </div>
 
-      {/* Stats Grid */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {/* Premium Bento Stats Grid */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          title="Total Received"
+          title="Total Lifetime Revenue"
           value={formatCurrency(stats.totalRevenue)}
           change={stats.revenueChange}
           icon="DollarSign"
         />
         <StatCard
-          title="Total Orders"
+          title="Total Processed Orders"
           value={stats.totalOrders.toLocaleString()}
           change={stats.ordersChange}
           icon="ShoppingCart"
         />
         <StatCard
-          title="Active Merchants"
+          title="Active Registered Merchants"
           value={stats.activeMerchants.toString()}
           change={stats.merchantsChange}
           icon="Store"
         />
-        <StatCard
-          title="Pending Withdrawals"
-          value={stats.pendingWithdrawals.toString()}
-          change={stats.withdrawalsChange}
-          icon="ArrowDownToLine"
-        />
+        <div className="bg-warning/5 border border-warning/20 rounded-xl flex flex-col justify-center p-6 relative overflow-hidden group hover:shadow-md transition-all cursor-pointer">
+          <div className="absolute -right-4 -top-4 opacity-5 group-hover:scale-110 transition-transform">
+            <TrendingUp className="size-24" />
+          </div>
+          <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest mb-1 z-10">Pending Withdrawals</p>
+          <p className="text-3xl font-black text-warning-foreground z-10">{stats.pendingWithdrawals.toString()}</p>
+          <Link href="/admin/withdrawals" className="absolute inset-0 z-20"></Link>
+        </div>
       </div>
 
-      {/* Recent Orders */}
-      <Card className="border-border/60">
-        <CardHeader className="flex-row items-center justify-between">
-          <CardTitle className="text-base">Recent Orders</CardTitle>
+      {/* Bento Box Analytics Matrix */}
+      <div className="grid lg:grid-cols-3 gap-6">
+        {/* Dynamic Recharts Revenue Graph */}
+        <Card className="lg:col-span-2 border-border/60 shadow-md">
+          <CardHeader className="border-b border-border/40 bg-muted/20 pb-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle className="text-lg">Revenue Trajectory</CardTitle>
+                <CardDescription>7-Day platform aggregate volume</CardDescription>
+              </div>
+              <div className="p-2 bg-primary/10 rounded-lg">
+                <TrendingUp className="size-5 text-primary" />
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="pt-6 h-[350px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.5} />
+                <XAxis
+                  dataKey="name"
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}
+                  dy={10}
+                />
+                <YAxis
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}
+                  tickFormatter={(value) => `$${value}`}
+                  dx={-10}
+                />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: 'white',
+                    borderRadius: '8px',
+                    border: '1px solid hsl(var(--border))',
+                    boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)'
+                  }}
+                  itemStyle={{ color: 'hsl(var(--primary))', fontWeight: 'bold' }}
+                  formatter={(value: number) => [formatCurrency(value), 'Revenue']}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="revenue"
+                  stroke="hsl(var(--primary))"
+                  strokeWidth={3}
+                  fillOpacity={1}
+                  fill="url(#colorRevenue)"
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+
+        {/* Live Order Stream */}
+        <Card className="lg:col-span-1 border-border/60 shadow-md flex flex-col">
+          <CardHeader className="flex-row items-center justify-between pb-3">
+            <CardTitle className="text-base flex items-center gap-2">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+              </span>
+              Live Order Stream
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex-1 overflow-auto flex flex-col gap-3">
+            {recentOrders.length > 0 ? (
+              recentOrders.map((order: any) => (
+                <div key={order.id} className="p-3 rounded-xl border border-border/60 bg-muted/10 hover:bg-muted/30 transition-colors flex items-center justify-between group">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-primary/10 rounded-full text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                      <ShoppingCart className="size-4" />
+                    </div>
+                    <div>
+                      <p className="font-semibold text-sm line-clamp-1">{order.productName}</p>
+                      <p className="text-xs text-muted-foreground">{order.merchant?.name || 'Unclaimed'}</p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-bold text-sm text-foreground">{formatCurrency(order.totalAmount)}</p>
+                    <p className="text-[10px] font-mono text-muted-foreground uppercase">{order.status}</p>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <div className="flex flex-col items-center justify-center p-6 text-center h-full border border-dashed rounded-xl bg-muted/5">
+                <p className="text-sm font-semibold mb-1 text-muted-foreground">No recent orders</p>
+              </div>
+            )}
+            <Link href="/admin/orders" className="w-full mt-auto pt-2">
+              <Button variant="ghost" className="w-full text-xs text-muted-foreground hover:text-foreground">
+                View Order Master <ArrowRight className="size-3 ml-2" />
+              </Button>
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Expanded Table Block */}
+      <Card className="border-border/60 shadow-md">
+        <CardHeader className="flex-row items-center justify-between border-b border-border/40 bg-muted/20 pb-4 mb-4">
+          <div>
+            <CardTitle className="text-lg">Recent Order Audit</CardTitle>
+            <CardDescription>Detailed tabular view of latest platform transactions</CardDescription>
+          </div>
           <Link href="/admin/orders">
-            <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground">
-              View all
+            <Button variant="outline" size="sm" className="gap-1.5 text-muted-foreground bg-background">
+              Open Directory
               <ArrowRight className="size-3.5" />
             </Button>
           </Link>
         </CardHeader>
         <CardContent>
-          <RecentOrdersTable orders={MOCK_ORDERS.slice(0, 5)} />
+          <RecentOrdersTable orders={recentOrders.slice(0, 5)} />
         </CardContent>
       </Card>
     </div>

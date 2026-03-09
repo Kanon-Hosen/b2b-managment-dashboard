@@ -37,7 +37,9 @@ export async function PATCH(request: Request) {
             bkashType,
             nagadNumber,
             nagadType,
-            usdtToBdtRate
+            usdtToBdtRate,
+            telegramUrl,
+            whatsappUrl
         } = body;
 
         // Ensure we always update the "global" settings record
@@ -52,7 +54,9 @@ export async function PATCH(request: Request) {
                 bkashType,
                 nagadNumber,
                 nagadType,
-                usdtToBdtRate
+                usdtToBdtRate,
+                telegramUrl,
+                whatsappUrl
             },
             create: {
                 id: "global",
@@ -64,7 +68,9 @@ export async function PATCH(request: Request) {
                 bkashType: bkashType || 'SEND_MONEY',
                 nagadNumber,
                 nagadType: nagadType || 'SEND_MONEY',
-                usdtToBdtRate: usdtToBdtRate || 120.0
+                usdtToBdtRate: usdtToBdtRate || 120.0,
+                telegramUrl,
+                whatsappUrl
             }
         });
 

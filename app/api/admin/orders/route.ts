@@ -24,7 +24,7 @@ export async function POST(request: Request) {
         const expectedProfit = totalAmount * (profitPercentage / 100);
 
         // Create a single order, either global or targeted
-        const order = await (prisma.order as any).create({
+        const order = await prisma.order.create({
             data: {
                 productName,
                 quantity,
@@ -32,7 +32,7 @@ export async function POST(request: Request) {
                 totalAmount,
                 profitPercentage,
                 expectedProfit,
-                status: "PENDING_PAYMENT",
+                status: "ACTIVE",
                 // Set allowedMerchants if specific merchants were targeted
                 allowedMerchants: targetType === "specific" && Array.isArray(merchantIds) ? merchantIds : [],
                 // merchantId is naturally null (unassigned)

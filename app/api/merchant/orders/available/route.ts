@@ -11,23 +11,15 @@ export async function GET() {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
 
-        const today = new Date();
-        const start = startOfDay(today);
-        const end = endOfDay(today);
-
-        // Fetch orders created today that are NOT assigned to any merchant yet
+        // Fetch orders that are NOT assigned to any merchant yet
         const orders = await prisma.order.findMany({
             where: {
                 merchantId: null,
-                status: "PENDING_PAYMENT" as any,
+                status: "ACTIVE" as any,
                 OR: [
                     { allowedMerchants: { equals: [] } },
                     { allowedMerchants: { has: session.userId } }
                 ],
-                createdAt: {
-                    gte: start,
-                    lte: end,
-                },
             } as any,
             orderBy: {
                 createdAt: "desc",

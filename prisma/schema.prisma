@@ -16,7 +16,7 @@ model Order {
   totalAmount         Float
   profitPercentage    Float
   expectedProfit      Float
-  status              OrderStatus @default(PENDING_PAYMENT)
+  status              OrderStatus @default(INACTIVE)
   txId                String?
   paymentDate         DateTime?
   notes               String?
@@ -42,10 +42,12 @@ model Settings {
   adminQrCodeUrl      String?
   updatedAt           DateTime          @updatedAt
   bkashNumber         String?
-  bkashType           NumberPaymentType @default(SEND_MONEY)
   nagadNumber         String?
-  nagadType           NumberPaymentType @default(SEND_MONEY)
   usdtToBdtRate       Float             @default(110.0)
+  bkashType           NumberPaymentType @default(SEND_MONEY)
+  nagadType           NumberPaymentType @default(SEND_MONEY)
+  telegramUrl         String?
+  whatsappUrl         String?
 
   @@map("settings")
 }
@@ -64,7 +66,7 @@ model User {
   lockUntil         DateTime?
   lastLoginAt       DateTime?
   lastLoginIp       String?
-  status            MerchantStatus?    @default(ACTIVE)
+  status            MerchantStatus?    @default(INACTIVE)
   walletAddress     String?
   walletNetwork     String?
   walletQrUrl       String?
@@ -127,13 +129,22 @@ model WithdrawalMethod {
   @@map("withdrawal_methods")
 }
 
+model PasswordResetToken {
+  id        String   @id @default(uuid())
+  email     String
+  token     String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@unique([email, token])
+  @@map("password_reset_tokens")
+}
+
 enum OrderStatus {
-  PENDING_PAYMENT
-  PAYMENT_SUBMITTED
-  PAYMENT_VERIFICATION
-  PAID_APPROVED
-  REJECTED_FAILED
+  ACTIVE
+  INACTIVE
   COMPLETED
+  REJECTED
 }
 
 enum UserRole {
@@ -145,6 +156,7 @@ enum MerchantStatus {
   ACTIVE
   INACTIVE
   BLOCKED
+  REJECTED
 }
 
 enum WithdrawalStatus {

@@ -52,6 +52,9 @@ import {
   Chrome,
   Activity,
   Phone,
+  MessageCircle,
+  Share2,
+  Settings
 } from "lucide-react"
 
 // ─── static data ─────────────────────────────────────────────────────────────
@@ -63,67 +66,6 @@ const CRYPTO_OPTIONS = [
   { value: "ETH", label: "Ethereum (ETH)", icon: "Ξ", color: "#627EEA" },
   { value: "USDC", label: "USD Coin (USDC)", icon: "$", color: "#2775CA" },
   { value: "BNB", label: "BNB Chain (BNB)", icon: "B", color: "#F3BA2F" },
-]
-
-const STAT_CARDS = [
-  {
-    label: "Total Received",
-    value: "$124,850.00",
-    change: "+12.5%",
-    up: true,
-    icon: TrendingUp,
-    gradient: "from-emerald-500/20 to-emerald-500/5",
-    iconColor: "text-emerald-500",
-  },
-  {
-    label: "Pending Withdrawals",
-    value: "$8,240.00",
-    change: "3 pending",
-    up: false,
-    icon: ArrowUpRight,
-    gradient: "from-amber-500/20 to-amber-500/5",
-    iconColor: "text-amber-500",
-  },
-  {
-    label: "Total Settlements",
-    value: "$116,610.00",
-    change: "+2.3%",
-    up: true,
-    icon: ArrowDownRight,
-    gradient: "from-violet-500/20 to-violet-500/5",
-    iconColor: "text-violet-500",
-  },
-]
-
-const ACTIVE_SESSIONS = [
-  {
-    device: "Chrome on macOS",
-    icon: Chrome,
-    location: "Paris, France",
-    time: "Now · Current session",
-    current: true,
-  },
-  {
-    device: "Mobile App — Android",
-    icon: Smartphone,
-    location: "Amsterdam, Netherlands",
-    time: "2 hours ago",
-    current: false,
-  },
-  {
-    device: "Safari on Windows",
-    icon: Monitor,
-    location: "London, UK",
-    time: "Yesterday, 18:42",
-    current: false,
-  },
-]
-
-const ACTIVITY_LOG = [
-  { event: "Password changed", time: "Today, 09:14", icon: Key, color: "text-violet-500 bg-violet-500/10" },
-  { event: "New session from mobile", time: "Today, 08:02", icon: Smartphone, color: "text-blue-500 bg-blue-500/10" },
-  { event: "2FA enabled", time: "Yesterday", icon: ShieldCheck, color: "text-emerald-500 bg-emerald-500/10" },
-  { event: "Failed login attempt", time: "2 days ago", icon: ShieldAlert, color: "text-red-500 bg-red-500/10" },
 ]
 
 // ─── component ───────────────────────────────────────────────────────────────
@@ -138,6 +80,10 @@ export default function AdminSettingsPage() {
   const [nagadNumber, setNagadNumber] = React.useState("")
   const [nagadType, setNagadType] = React.useState("SEND_MONEY")
   const [usdtRate, setUsdtRate] = React.useState<string>("110")
+  const [platformName, setPlatformName] = React.useState("Merchant Platform")
+  const [minWithdrawalAmount, setMinWithdrawalAmount] = React.useState("10")
+  const [telegramUrl, setTelegramUrl] = React.useState("")
+  const [whatsappUrl, setWhatsappUrl] = React.useState("")
   const [copied, setCopied] = React.useState(false)
   const [showAddress, setShowAddress] = React.useState(false)
   const [twoFAEnabled, setTwoFAEnabled] = React.useState(false)
@@ -157,6 +103,10 @@ export default function AdminSettingsPage() {
           if (data.nagadNumber) setNagadNumber(data.nagadNumber)
           if (data.nagadType) setNagadType(data.nagadType)
           if (data.usdtToBdtRate) setUsdtRate(data.usdtToBdtRate.toString())
+          if (data.platformName) setPlatformName(data.platformName)
+          if (data.minWithdrawalAmount) setMinWithdrawalAmount(data.minWithdrawalAmount.toString())
+          if (data.telegramUrl) setTelegramUrl(data.telegramUrl)
+          if (data.whatsappUrl) setWhatsappUrl(data.whatsappUrl)
         }
       } catch (error) {
         console.error("Failed to load settings:", error)
@@ -225,12 +175,12 @@ export default function AdminSettingsPage() {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-primary/10">
-              <Wallet className="size-4 text-primary" />
+              <Settings className="size-4 text-primary" />
             </div>
-            <h1 className="text-2xl font-bold tracking-tight">Wallet Settings</h1>
+            <h1 className="text-2xl font-bold tracking-tight">Platform Settings</h1>
           </div>
           <p className="text-sm text-muted-foreground">
-            Manage wallet addresses, payment gateway, and notification preferences
+            Manage global platform configurations, payment gateways, and security controls
           </p>
         </div>
         <Badge
@@ -245,36 +195,14 @@ export default function AdminSettingsPage() {
         </Badge>
       </div>
 
-      {/* ── Stat cards ──────────────────────────────────────── */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        {STAT_CARDS.map((stat) => (
-          <div
-            key={stat.label}
-            className={`relative overflow-hidden rounded-xl border border-border/60 bg-gradient-to-br ${stat.gradient} p-5`}
-          >
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="text-xs font-medium text-muted-foreground mb-1">{stat.label}</p>
-                <p className="text-2xl font-bold tracking-tight">{stat.value}</p>
-                <p className={`text-xs mt-1 font-medium ${stat.up ? "text-emerald-500" : "text-amber-500"}`}>
-                  {stat.change}
-                </p>
-              </div>
-              <div className={`flex items-center justify-center rounded-lg bg-background/50 p-2.5 ${stat.iconColor}`}>
-                <stat.icon className="size-5" />
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-
       {/* ── Tabs ────────────────────────────────────────────── */}
-      <Tabs defaultValue="payment" className="w-full">
+      <Tabs defaultValue="general" className="w-full">
         {/* Tab list — pill/underline hybrid */}
         <TabsList className="mb-6 h-auto p-0 bg-transparent border-b border-border/60 w-full justify-start rounded-none gap-0">
           {[
+            { value: "general", icon: Settings, label: "General" },
             { value: "payment", icon: Wallet, label: "Payment" },
-            { value: "general", icon: Shield, label: "Security" },
+            { value: "security", icon: Shield, label: "Security" },
           ].map(({ value, icon: Icon, label }) => (
             <TabsTrigger
               key={value}
@@ -524,13 +452,17 @@ export default function AdminSettingsPage() {
                         method: "PATCH",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({
+                          platformName,
+                          minWithdrawalAmount: parseFloat(minWithdrawalAmount),
                           adminWalletCurrency: currency,
                           adminWalletAddress: walletAddress,
                           bkashNumber,
                           bkashType,
                           nagadNumber,
                           nagadType,
-                          usdtToBdtRate: parseFloat(usdtRate)
+                          usdtToBdtRate: parseFloat(usdtRate),
+                          telegramUrl,
+                          whatsappUrl
                         })
                       });
 
@@ -553,8 +485,199 @@ export default function AdminSettingsPage() {
           </Card>
         </TabsContent>
 
-        {/* ── SECURITY TAB ──────────────────────────────────── */}
+        {/* ── GENERAL TAB ──────────────────────────────────── */}
         <TabsContent value="general" className="space-y-6 mt-0">
+
+          {/* Platform Configuration */}
+          <Card className="border-border/60 overflow-hidden">
+            <div className="h-0.5 w-full bg-gradient-to-r from-violet-500 via-primary to-transparent" />
+            <CardHeader>
+              <div className="flex items-center gap-2">
+                <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-violet-500/10">
+                  <Globe className="size-4 text-violet-500" />
+                </div>
+                <div>
+                  <CardTitle className="text-base">Platform Configuration</CardTitle>
+                  <CardDescription className="text-xs mt-0.5">
+                    Define global brand identity and aggregate boundaries
+                  </CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="platformName" className="flex items-center gap-1.5 text-sm font-medium">
+                    <Settings className="size-3.5 text-muted-foreground" />
+                    Platform Name
+                  </Label>
+                  <Input
+                    id="platformName"
+                    value={platformName}
+                    onChange={(e) => setPlatformName(e.target.value)}
+                    placeholder="Merchant Platform"
+                    className="bg-background h-10"
+                  />
+                  <p className="text-[11px] text-muted-foreground">Changes the navigation logo throughout the platform</p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="minWithdrawalAmount" className="flex items-center gap-1.5 text-sm font-medium">
+                    <Coins className="size-3.5 text-muted-foreground" />
+                    Minimum Withdrawal Amount
+                  </Label>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <span className="text-muted-foreground font-medium text-sm">$</span>
+                    </div>
+                    <Input
+                      id="minWithdrawalAmount"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={minWithdrawalAmount}
+                      onChange={(e) => setMinWithdrawalAmount(e.target.value)}
+                      placeholder="10.00"
+                      className="pl-8 bg-background h-10"
+                    />
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">Lowest allowed request for merchant cashout</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border-border/60 overflow-hidden">
+            <div className="h-0.5 w-full bg-gradient-to-r from-blue-500 via-primary to-transparent" />
+            <CardHeader>
+              <div className="flex items-center gap-2">
+                <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-blue-500/10">
+                  <Share2 className="size-4 text-blue-500" />
+                </div>
+                <div>
+                  <CardTitle className="text-base">Merchant Support Channels</CardTitle>
+                  <CardDescription className="text-xs mt-0.5">
+                    Configure the Telegram and WhatsApp links to present to merchants
+                  </CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="telegramUrl" className="flex items-center gap-1.5 text-sm font-medium">
+                    <MessageCircle className="size-3.5 text-muted-foreground" />
+                    Telegram Link
+                  </Label>
+                  <Input
+                    id="telegramUrl"
+                    value={telegramUrl}
+                    onChange={(e) => setTelegramUrl(e.target.value)}
+                    placeholder="https://t.me/your_channel"
+                    className="bg-background h-10"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="whatsappUrl" className="flex items-center gap-1.5 text-sm font-medium">
+                    <MessageCircle className="size-3.5 text-muted-foreground" />
+                    WhatsApp Link
+                  </Label>
+                  <Input
+                    id="whatsappUrl"
+                    value={whatsappUrl}
+                    onChange={(e) => setWhatsappUrl(e.target.value)}
+                    placeholder="https://wa.me/1234567890"
+                    className="bg-background h-10"
+                  />
+                </div>
+              </div>
+
+              <div className="rounded-lg bg-muted/40 border border-border/40 p-3 space-y-1.5">
+                <p className="text-xs font-medium text-foreground/70">Widget Behavior</p>
+                <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                  <CheckCircle2 className="size-3 text-emerald-500" />
+                  Leaving a link blank removes it from the Merchant Dashboard.
+                </p>
+                <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                  <CheckCircle2 className="size-3 text-emerald-500" />
+                  Links trigger a pop-up alert the very first time a merchant logs in.
+                </p>
+              </div>
+
+              <div className="flex justify-end pt-2">
+                <Button
+                  size="sm"
+                  disabled={isSaving}
+                  onClick={async () => {
+                    setIsSaving(true);
+                    try {
+                      const res = await fetch("/api/admin/settings", {
+                        method: "PATCH",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ telegramUrl, whatsappUrl })
+                      });
+                      if (res.ok) toast.success("Support channels updated")
+                      else toast.error("Failed to update channels")
+                    } catch {
+                      toast.error("Network error saving channels")
+                    } finally {
+                      setIsSaving(false)
+                    }
+                  }}
+                >
+                  {isSaving ? "Saving..." : "Save Channels"}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          <div className="flex items-center justify-end border-t border-border pt-5 pb-2">
+            <Button
+              size="sm"
+              disabled={isSaving}
+              onClick={async () => {
+                if (!platformName || !minWithdrawalAmount || isNaN(Number(minWithdrawalAmount))) {
+                  toast.error("Please provide valid platform settings");
+                  return;
+                }
+
+                setIsSaving(true);
+                try {
+                  const res = await fetch("/api/admin/settings", {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      platformName,
+                      minWithdrawalAmount: parseFloat(minWithdrawalAmount),
+                      adminWalletCurrency: currency,
+                      adminWalletAddress: walletAddress,
+                      bkashNumber,
+                      bkashType,
+                      nagadNumber,
+                      nagadType,
+                      usdtToBdtRate: parseFloat(usdtRate),
+                      telegramUrl,
+                      whatsappUrl
+                    })
+                  });
+
+                  if (res.ok) {
+                    toast.success("Global Settings saved successfully");
+                  } else {
+                    toast.error("Failed to save settings");
+                  }
+                } catch (error) {
+                  toast.error("An error occurred");
+                } finally {
+                  setIsSaving(false);
+                }
+              }}
+            >
+              {isSaving ? "Saving..." : "Save Global Settings"}
+            </Button>
+          </div>
+        </TabsContent>
+
+        {/* ── SECURITY TAB ──────────────────────────────────── */}
+        <TabsContent value="security" className="space-y-6 mt-0">
 
           {/* Change Password */}
           <Card className="border-border/60 overflow-hidden">
@@ -692,6 +815,6 @@ export default function AdminSettingsPage() {
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </div >
   )
 }

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import type { Order } from "@/lib/types"
 import { PageHeader, formatCurrency } from "@/components/shared/data-table-toolbar"
 import { Card, CardContent } from "@/components/ui/card"
-import { ShoppingCart, TrendingUp, Package, ArrowRight } from "lucide-react"
+import { ShoppingCart, TrendingUp, Package, ArrowRight, RefreshCw, Tag } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
@@ -14,11 +14,16 @@ import { toast } from "sonner"
 export default function MerchantNewOrdersPage() {
     const [availableOrders, setAvailableOrders] = React.useState<Order[]>([])
     const [loading, setLoading] = React.useState(true)
+    const [isRefreshing, setIsRefreshing] = React.useState(false)
     const router = useRouter()
 
-    const fetchAvailableOrders = async () => {
+    const fetchAvailableOrders = async (isManualRefresh = false) => {
         try {
-            setLoading(true)
+            if (isManualRefresh) {
+                setIsRefreshing(true)
+            } else {
+                setLoading(true)
+            }
             const res = await fetch("/api/merchant/orders/available")
             if (res.ok) {
                 const data = await res.json()
@@ -28,6 +33,7 @@ export default function MerchantNewOrdersPage() {
             console.error("Failed to fetch available orders:", error)
         } finally {
             setLoading(false)
+            setIsRefreshing(false)
         }
     }
 
@@ -41,10 +47,21 @@ export default function MerchantNewOrdersPage() {
 
     return (
         <div className="space-y-6 pb-20">
-            <PageHeader
-                title="New Orders"
-                description="Claim today's available orders. Note: Quantities are fixed."
-            />
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <PageHeader
+                    title="New Orders"
+                    description="Claim today's available orders. Note: Quantities are fixed."
+                />
+                <Button
+                    variant="outline"
+                    onClick={() => fetchAvailableOrders(true)}
+                    disabled={isRefreshing || loading}
+                    className="gap-2 shadow-sm border-border/60 hover:bg-primary/5 hover:text-primary transition-all w-full sm:w-auto"
+                >
+                    <RefreshCw className={`size-4 ${isRefreshing ? "animate-spin" : ""}`} />
+                    Refresh
+                </Button>
+            </div>
 
             {loading ? (
                 <div className="flex items-center justify-center min-h-[400px]">
@@ -70,16 +87,23 @@ export default function MerchantNewOrdersPage() {
                                 </div>
 
                                 <CardContent className="p-5 space-y-4">
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <div className="space-y-1">
-                                            <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-tighter">Required Quantity</p>
+                                    <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                                        <div className="space-y-1 p-2.5 rounded-lg bg-background border border-border/50">
+                                            <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-tighter">Quantity</p>
                                             <p className="text-sm font-bold flex items-center gap-1.5">
                                                 <Package className="size-3.5 text-primary" />
-                                                {order.quantity} Units
+                                                {order.quantity}
                                             </p>
                                         </div>
-                                        <div className="space-y-1">
-                                            <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-tighter">Your Profit</p>
+                                        <div className="space-y-1 p-2.5 rounded-lg bg-background border border-border/50">
+                                            <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-tighter">Unit Price</p>
+                                            <p className="text-sm font-bold flex items-center gap-1.5">
+                                                <Tag className="size-3.5 text-primary" />
+                                                {formatCurrency(order.unitPrice)}
+                                            </p>
+                                        </div>
+                                        <div className="space-y-1 p-2.5 rounded-lg bg-primary/5 border border-primary/20 col-span-2 md:col-span-1">
+                                            <p className="text-[10px] uppercase font-bold text-primary/80 tracking-tighter">Your Profit</p>
                                             <p className="text-sm font-bold text-primary flex items-center gap-1.5">
                                                 <TrendingUp className="size-3.5" />
                                                 {formatCurrency(order.expectedProfit)}

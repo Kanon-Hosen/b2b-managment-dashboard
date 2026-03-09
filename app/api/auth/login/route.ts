@@ -1,17 +1,30 @@
 import { NextResponse } from "next/server";
 import { verifyPassword, createSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { loginApiSchema } from "@/lib/validations";
+import { rateLimit } from "@/lib/rate-limit";
 
 export async function POST(req: Request) {
     try {
-        const { email, password } = await req.json();
+        const forwarded = req.headers.get("x-forwarded-for");
+        const ip = forwarded ? forwarded.split(/, /)[0] : "unknown";
 
-        if (!email || !password) {
-            return NextResponse.json({ error: "Missing credentials" }, { status: 400 });
+        if (!rateLimit(ip, "login", 10, 60 * 1000)) { // 10 attempts per minute
+            return NextResponse.json({ error: "Too many login attempts. Please try again later." }, { status: 429 });
         }
 
+        const body = await req.json();
+        const parsed = loginApiSchema.safeParse(body);
+
+        if (!parsed.success) {
+            return NextResponse.json({ error: parsed.error.errors[0].message }, { status: 400 });
+        }
+
+        const { email, password } = parsed.data;
+        const normalizedEmail = email.toLowerCase().trim();
+
         const user = await prisma.user.findUnique({
-            where: { email },
+            where: { email: normalizedEmail },
         });
 
         if (!user) {
@@ -23,6 +36,15 @@ export async function POST(req: Request) {
             return NextResponse.json({
                 error: "Account is temporarily locked. Please try again later."
             }, { status: 403 });
+        }
+
+        // Check if account is INACTIVE or REJECTED
+        const status = user.status as string;
+        if (status === "INACTIVE" || status === "REJECTED") {
+            const errorMsg = status === "INACTIVE"
+                ? "Your account is pending admin approval."
+                : "Your account registration has been rejected.";
+            return NextResponse.json({ error: errorMsg }, { status: 403 });
         }
 
         const isValid = await verifyPassword(password, user.passwordHash);
@@ -47,9 +69,6 @@ export async function POST(req: Request) {
         }
 
         // Success - Reset attempts and update login info
-        const forwarded = req.headers.get("x-forwarded-for");
-        const ip = forwarded ? forwarded.split(/, /)[0] : "unknown";
-
         await prisma.user.update({
             where: { id: user.id },
             data: {

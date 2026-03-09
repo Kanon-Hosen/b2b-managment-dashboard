@@ -11,6 +11,7 @@ export async function GET() {
         }
 
         const withdrawals = await prisma.withdrawal.findMany({
+            take: 1000,
             include: {
                 merchant: {
                     select: {

@@ -56,8 +56,10 @@ interface WithdrawalMethod {
 }
 
 export default function MerchantProfilePage() {
+  const [loading, setLoading] = React.useState(true)
+
   // USDT Wallet state (Legacy/Primary)
-  const [walletAddress, setWalletAddress] = React.useState("TLa2f6VPqDgRE67v1736s7bJ8Ray5wYjU7")
+  const [walletAddress, setWalletAddress] = React.useState("")
   const [walletNetwork, setWalletNetwork] = React.useState<WalletNetwork>("TRC20")
   const [qrFileName, setQrFileName] = React.useState<string | null>(null)
   const [qrPreview, setQrPreview] = React.useState<string | null>(null)
@@ -110,7 +112,7 @@ export default function MerchantProfilePage() {
         const data = await res.json()
         setName(data.name || "")
         setEmail(data.email || "")
-        setWalletAddress(data.walletAddress || "TLa2f6VPqDgRE67v1736s7bJ8Ray5wYjU7")
+        setWalletAddress(data.walletAddress || "")
         setWalletNetwork((data.walletNetwork as WalletNetwork) || "TRC20")
         if (data.walletQrUrl) {
           setQrPreview(data.walletQrUrl)
@@ -130,6 +132,8 @@ export default function MerchantProfilePage() {
       }
     } catch (err) {
       console.error("Failed to fetch methods", err)
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -254,8 +258,20 @@ export default function MerchantProfilePage() {
     }
   }
 
+  if (loading) {
+    return (
+      <div className="container mx-auto py-8 space-y-10 animate-pulse">
+        <div className="h-20 bg-muted/20 rounded-xl w-full" />
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="h-[400px] bg-muted/20 rounded-xl w-full" />
+          <div className="lg:col-span-2 h-[400px] bg-muted/20 rounded-xl w-full" />
+        </div>
+      </div>
+    )
+  }
+
   return (
-    <div className="container mx-auto py-8 space-y-10 animate-in fade-in duration-700">
+    <div className="container mx-auto py-8 space-y-10 animate-in fade-in duration-700 pb-20">
       <PageHeader
         title="Profile & Settings"
         description="Manage your business identity, withdrawal methods, and security preferences."
@@ -267,88 +283,83 @@ export default function MerchantProfilePage() {
         <div className="lg:col-span-1 space-y-8">
 
           {/* Business Profile Summary */}
-          <Card className="border-border/60 overflow-hidden shadow-sm">
-            <div className="h-32 bg-gradient-to-br from-primary/10 via-violet-500/5 to-transparent relative">
-              <div className="absolute -bottom-10 left-6">
-                <Avatar className="size-24 border-4 border-background shadow-xl">
-                  <AvatarFallback className="bg-primary/10 text-primary text-3xl font-black">
-                    {name.slice(0, 2).toUpperCase()}
+          <Card className="border-border/60 overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+            <div className="h-28 bg-gradient-to-br from-primary/15 via-primary/5 to-transparent relative border-b border-border/40">
+              <div className="absolute -bottom-8 left-6">
+                <Avatar className="size-20 border-4 border-background shadow-lg">
+                  <AvatarFallback className="bg-primary/10 text-primary text-2xl font-black">
+                    {name ? name.slice(0, 2).toUpperCase() : "M"}
                   </AvatarFallback>
                 </Avatar>
               </div>
             </div>
-            <CardContent className="pt-14 pb-6 px-6">
-              <div className="space-y-1">
-                <h2 className="text-2xl font-black tracking-tight text-foreground">{name}</h2>
-                <p className="text-sm font-medium text-muted-foreground">{email}</p>
+            <CardContent className="pt-12 pb-6 px-6">
+              <div className="space-y-0.5">
+                <h2 className="text-xl font-black tracking-tight text-foreground">{name || "Merchant"}</h2>
+                <p className="text-xs font-medium text-muted-foreground truncate">{email || "No email"}</p>
               </div>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <Badge variant="outline" className="bg-emerald-500/10 text-emerald-600 border-none px-2 py-0.5 text-[10px] font-black uppercase">ACTIVE</Badge>
-                <Badge variant="outline" className="bg-primary/5 text-primary border-none px-2 py-0.5 text-[10px] font-black uppercase tracking-widest">VERIFIED</Badge>
+              <div className="mt-4 flex gap-2">
+                <Badge variant="secondary" className="bg-emerald-500/10 text-emerald-600 border-none px-2 py-0 text-[10px] font-bold uppercase tracking-widest"><CheckCircle2 className="size-3 mr-1" /> Verified</Badge>
               </div>
             </CardContent>
           </Card>
 
           {/* Security & Password */}
-          <Card className="border-border/60 shadow-none">
+          <Card className="border-border/60 shadow-none hover:border-primary/20 transition-colors">
             <CardHeader className="pb-3 px-6 pt-6">
               <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-                <Shield className="size-4 text-primary" /> Security & Access
+                <Shield className="size-4 text-primary" /> Security Center
               </CardTitle>
               <CardDescription className="text-xs">Update your account credentials</CardDescription>
             </CardHeader>
-            <CardContent className="px-6 pb-6 space-y-5">
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase opacity-60">Current Password</Label>
+            <CardContent className="px-6 pb-6 space-y-4">
+              <div className="space-y-3">
+                <div className="space-y-1.5">
+                  <Label className="text-[10px] font-bold text-muted-foreground uppercase opacity-80">Current Password</Label>
                   <div className="relative">
                     <Input
                       type={showCurrent ? "text" : "password"}
-                      className="bg-muted/30 border-border/60 pr-10"
+                      className="bg-muted/10 border-border/60 pr-10 h-10 text-sm"
                       value={passwordForm.current}
                       onChange={(e) => setPasswordForm(prev => ({ ...prev, current: e.target.value }))}
                     />
                     <Button
-                      variant="ghost"
-                      size="icon"
-                      className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
+                      variant="ghost" size="icon" className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
                       onClick={() => setShowCurrent(!showCurrent)}
                     >
                       {showCurrent ? <EyeOff className="size-4 text-muted-foreground" /> : <Eye className="size-4 text-muted-foreground" />}
                     </Button>
                   </div>
                 </div>
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase opacity-60">New Password</Label>
+                <div className="space-y-1.5">
+                  <Label className="text-[10px] font-bold text-muted-foreground uppercase opacity-80">New Password</Label>
                   <div className="relative">
                     <Input
                       type={showNew ? "text" : "password"}
-                      className="bg-muted/30 border-border/60 pr-10"
+                      className="bg-muted/10 border-border/60 pr-10 h-10 text-sm"
                       value={passwordForm.new}
                       onChange={(e) => setPasswordForm(prev => ({ ...prev, new: e.target.value }))}
                     />
                     <Button
-                      variant="ghost"
-                      size="icon"
-                      className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
+                      variant="ghost" size="icon" className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
                       onClick={() => setShowNew(!showNew)}
                     >
                       {showNew ? <EyeOff className="size-4 text-muted-foreground" /> : <Eye className="size-4 text-muted-foreground" />}
                     </Button>
                   </div>
                 </div>
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase opacity-60">Confirm New Password</Label>
+                <div className="space-y-1.5">
+                  <Label className="text-[10px] font-bold text-muted-foreground uppercase opacity-80">Confirm Password</Label>
                   <Input
                     type="password"
-                    className="bg-muted/30 border-border/60"
+                    className="bg-muted/10 border-border/60 h-10 text-sm"
                     value={passwordForm.confirm}
                     onChange={(e) => setPasswordForm(prev => ({ ...prev, confirm: e.target.value }))}
                   />
                 </div>
               </div>
-              <Button onClick={handleChangePassword} className="w-full font-black shadow-lg shadow-primary/15 tracking-tight">
-                Update Password
+              <Button onClick={handleChangePassword} variant="outline" className="w-full font-bold text-xs h-10 mt-2 hover:bg-primary hover:text-primary-foreground transition-colors group">
+                <Lock className="size-3 mr-2 group-hover:block hidden" /> Update Password
               </Button>
             </CardContent>
           </Card>
@@ -357,15 +368,44 @@ export default function MerchantProfilePage() {
         {/* Right Column: Financial & Details */}
         <div className="lg:col-span-2 space-y-8">
 
+          {/* Account Details Form */}
+          <Card className="border-border/60 shadow-sm overflow-hidden">
+            <div className="bg-muted/30 border-b border-border/40 px-6 py-4">
+              <CardTitle className="text-sm font-black text-foreground flex items-center gap-2"><Smartphone className="size-4 text-primary" /> General Business Identity</CardTitle>
+              <CardDescription className="text-xs mt-1">Update your public profile and contact details to ensure smooth support.</CardDescription>
+            </div>
+            <CardContent className="p-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-bold uppercase text-muted-foreground">Legal Business Name</Label>
+                  <Input value={name} onChange={e => setName(e.target.value)} className="bg-background h-11" placeholder="Your Business Name" />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-bold uppercase text-muted-foreground">Primary Support Email</Label>
+                  <Input value={email} onChange={e => setEmail(e.target.value)} className="bg-muted/40 cursor-not-allowed h-11" disabled />
+                  <p className="text-[9px] text-muted-foreground mt-1 flex items-center gap-1"><AlertCircle className="size-2.5" /> Cannot be changed manually.</p>
+                </div>
+                <div className="space-y-2 lg:col-span-2">
+                  <Label className="text-[10px] font-bold uppercase text-muted-foreground">Registered Phone Number</Label>
+                  <Input value={phone} onChange={e => setPhone(e.target.value)} className="bg-background h-11 max-w-md" placeholder="+8801..." />
+                </div>
+              </div>
+              <div className="flex justify-end pt-6 mt-6 border-t border-border/40">
+                <Button onClick={handleSaveProfile} className="font-bold px-8 shadow-md hover:shadow-lg transition-shadow">
+                  Save Identity
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
           {/* MFS Withdrawal Methods (bKash/Nagad) */}
           <Card className="border-border/60 overflow-hidden shadow-sm">
-            <div className="h-0.5 bg-gradient-to-r from-pink-500 via-orange-500 to-transparent" />
-            <CardHeader className="flex flex-row items-center justify-between pb-4">
-              <div className="space-y-1">
-                <CardTitle className="text-lg font-black uppercase tracking-tight flex items-center gap-2">
-                  <Smartphone className="size-5 text-pink-500" /> Mobile Withdrawal
+            <div className="bg-muted/30 border-b border-border/40 px-6 py-4 flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="text-sm font-black flex items-center gap-2">
+                  <Wallet className="size-4 text-primary" /> Local Withdrawal Methods
                 </CardTitle>
-                <CardDescription className="text-xs">Manage your bKash and Nagad numbers</CardDescription>
+                <CardDescription className="text-xs mt-1">Configure bKash or Nagad numbers for direct fiat settlements.</CardDescription>
               </div>
               <Button
                 onClick={() => {
@@ -374,62 +414,76 @@ export default function MerchantProfilePage() {
                   setIsMethodDialogOpen(true)
                 }}
                 size="sm"
-                className="font-black bg-pink-500 hover:bg-pink-600 shadow-lg shadow-pink-500/20"
+                variant="outline"
+                className="font-bold border-primary text-primary hover:bg-primary hover:text-primary-foreground hidden sm:flex h-9"
               >
-                <Plus className="mr-2 size-4" /> Add New
+                <Plus className="mr-1.5 size-3.5" /> Add New
               </Button>
-            </CardHeader>
-            <CardContent className="space-y-4">
+            </div>
+
+            <CardContent className="p-6">
+              {/* Mobile specific add button */}
+              <Button
+                onClick={() => {
+                  setEditingMethod(null)
+                  setMethodForm({ type: "BKASH", number: "", label: "", isDefault: false })
+                  setIsMethodDialogOpen(true)
+                }}
+                size="sm"
+                variant="outline"
+                className="w-full mb-4 sm:hidden font-bold border-primary text-primary"
+              >
+                <Plus className="mr-1.5 size-3.5" /> Add Method
+              </Button>
+
               {methods.length === 0 ? (
-                <div className="p-10 rounded-2xl border border-dashed border-border/60 bg-muted/5 flex flex-col items-center justify-center text-center space-y-3">
-                  <div className="size-12 rounded-full bg-muted flex items-center justify-center opacity-40">
-                    <Smartphone className="size-6 text-muted-foreground" />
+                <div className="p-8 rounded-xl border border-dashed border-border/60 bg-muted/10 flex flex-col items-center justify-center text-center">
+                  <div className="size-10 rounded-full bg-primary/10 flex items-center justify-center mb-3">
+                    <Smartphone className="size-5 text-primary" />
                   </div>
-                  <div className="space-y-1">
-                    <p className="text-sm font-black uppercase tracking-widest text-muted-foreground">No Mobile Methods</p>
-                    <p className="text-[10px] text-muted-foreground/60 max-w-[200px]">Add your bKash or Nagad numbers for instant local withdrawals.</p>
-                  </div>
+                  <p className="text-sm font-bold text-foreground">No Mobile Methods</p>
+                  <p className="text-xs text-muted-foreground max-w-[250px] mt-1">Add your bKash or Nagad numbers to withdraw funds instantly directly to your phone.</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {methods.map((method) => (
-                    <div key={method.id} className="group relative p-4 rounded-2xl border border-border/60 bg-background hover:border-pink-500/30 hover:bg-muted/5 transition-all">
+                    <div key={method.id} className="group relative p-4 rounded-xl border border-border/60 bg-background hover:bg-muted/5 transition-all shadow-sm">
                       <div className="flex items-start justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className={`size-10 rounded-xl flex items-center justify-center border ${method.type === "BKASH" ? "bg-pink-50 text-pink-600 border-pink-100" : "bg-orange-50 text-orange-600 border-orange-100"
-                            }`}>
-                            <h4 className="font-black text-[10px]">{method.type === "BKASH" ? "BK" : "NG"}</h4>
+                        <div className="flex items-start gap-3">
+                          <div className={`mt-0.5 size-8 rounded-lg flex items-center justify-center font-black text-[9px]
+                            ${method.type === "BKASH" ? "bg-muted text-foreground border border-border" : "bg-muted text-foreground border border-border"}
+                            `}>
+                            {method.type === "BKASH" ? "BK" : "NG"}
                           </div>
                           <div>
-                            <div className="flex items-center gap-2">
-                              <p className="text-sm font-black text-foreground">{method.number}</p>
-                              {method.isDefault && <Badge className="bg-emerald-500 text-white border-none py-0 px-1 text-[8px] h-3.5 uppercase">DEFAULT</Badge>}
+                            <div className="flex items-center gap-1.5">
+                              <p className="text-sm font-bold tracking-tight text-foreground">{method.number}</p>
+                              {method.isDefault && <Badge variant="secondary" className="px-1.5 py-0 text-[8px] h-3.5 font-bold uppercase border-none text-muted-foreground bg-muted">DEFAULT</Badge>}
                             </div>
-                            <p className="text-[10px] font-bold text-muted-foreground uppercase opacity-60 mt-0.5">{method.label || "No label"}</p>
+                            <div className="flex items-center gap-2 mt-1">
+                              <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">{method.type}</span>
+                              {method.label && (
+                                <>
+                                  <span className="size-1 rounded-full bg-border" />
+                                  <span className="text-[10px] text-muted-foreground truncate max-w-[80px]">{method.label}</span>
+                                </>
+                              )}
+                            </div>
                           </div>
                         </div>
-                        <div className="flex opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div className="flex -mr-2 -mt-2">
                           <Button
-                            variant="ghost"
-                            size="icon"
-                            className="size-8 text-muted-foreground hover:text-primary"
+                            variant="ghost" size="icon" className="size-8 text-muted-foreground hover:text-primary hover:bg-primary/10"
                             onClick={() => {
                               setEditingMethod(method)
-                              setMethodForm({
-                                type: method.type as "BKASH" | "NAGAD",
-                                number: method.number,
-                                label: method.label || "",
-                                isDefault: method.isDefault
-                              })
+                              setMethodForm({ type: method.type as "BKASH" | "NAGAD", number: method.number, label: method.label || "", isDefault: method.isDefault })
                               setIsMethodDialogOpen(true)
                             }}
                           >
                             <Pencil className="size-3.5" />
                           </Button>
                           <Button
-                            variant="ghost"
-                            size="icon"
-                            className="size-8 text-muted-foreground hover:text-destructive"
+                            variant="ghost" size="icon" className="size-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                             onClick={() => handleDeleteMethod(method.id)}
                           >
                             <Trash2 className="size-3.5" />
@@ -445,25 +499,23 @@ export default function MerchantProfilePage() {
 
           {/* USDT Wallet Section (Premium Overhaul) */}
           <Card className="border-border/60 overflow-hidden shadow-sm">
-            <div className="h-0.5 bg-gradient-to-r from-emerald-500 via-teal-500 to-transparent" />
-            <CardHeader className="pb-4">
-              <div className="flex items-center gap-2">
-                <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-600">
-                  <Wallet className="size-5" />
-                </div>
-                <div>
-                  <CardTitle className="text-lg font-black uppercase tracking-tight">Financial Blueprint</CardTitle>
-                  <CardDescription className="text-xs">Your primary USDT settlement address</CardDescription>
-                </div>
+            <div className="bg-muted/30 border-b border-border/40 px-6 py-4 flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="text-sm font-black flex items-center gap-2 text-foreground">
+                  <QrCode className="size-4 text-primary" /> Crypto Settlement Address
+                </CardTitle>
+                <CardDescription className="text-xs mt-1">Configure your primary USDT or native coin wallet address.</CardDescription>
               </div>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase opacity-60">Network Ecosystem</Label>
+            </div>
+            <CardContent className="p-6">
+              <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
+
+                {/* Network & Input Info */}
+                <div className="md:col-span-3 space-y-4">
+                  <div className="space-y-1.5">
+                    <Label className="text-[10px] font-bold uppercase text-muted-foreground">Blockchain Network</Label>
                     <Select value={walletNetwork} onValueChange={(v) => setWalletNetwork(v as WalletNetwork)}>
-                      <SelectTrigger className="bg-muted/30 h-11 border-border/60">
+                      <SelectTrigger className="bg-background h-11 border-border/60 font-bold">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -478,97 +530,59 @@ export default function MerchantProfilePage() {
                       </SelectContent>
                     </Select>
                   </div>
-                  <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase opacity-60">Settlement Address</Label>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-[10px] font-bold uppercase text-muted-foreground">Receiving Wallet Address</Label>
                     <div className="flex gap-2">
                       <Input
                         value={walletAddress}
                         onChange={e => setWalletAddress(e.target.value)}
-                        className="bg-muted/30 h-11 border-border/60 font-mono text-xs font-black"
+                        className="bg-background h-11 border-border/60 font-mono text-xs font-black tracking-tight"
+                        placeholder="e.g. TLa2... or 0x..."
                       />
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        className="h-11 w-11 shrink-0 border-border/60"
-                        onClick={() => {
-                          navigator.clipboard.writeText(walletAddress)
-                          toast.success("Copied to clipboard")
-                        }}
-                      >
-                        <Copy className="size-4" />
-                      </Button>
                     </div>
+                  </div>
+
+                  <div className="bg-emerald-500/10 text-emerald-600 rounded-lg p-3 border border-emerald-500/20 text-xs flex items-start gap-2 mt-4">
+                    <Shield className="size-4 shrink-0 mt-0.5" />
+                    <p>Your withdrawal processing delays may vary depending on the Blockchain Network traffic. USDT via TRC20 usually settles within the hour.</p>
                   </div>
                 </div>
 
-                <div className="space-y-3">
-                  <Label className="text-[10px] font-black uppercase opacity-60 flex items-center gap-1.5">
-                    <QrCode className="size-3 text-emerald-600" /> Verify QR Identity
-                  </Label>
-                  <div className="flex items-stretch gap-4">
-                    <label className="flex-1 flex flex-col items-center justify-center border-2 border-dashed border-border/60 rounded-2xl p-4 bg-muted/5 hover:border-emerald-500/40 hover:bg-emerald-500/[0.02] transition-all cursor-pointer group min-h-[140px]">
-                      {qrPreview ? (
-                        <img src={qrPreview} alt="QR" className="h-full w-full object-contain max-h-[100px]" />
-                      ) : (
-                        <div className="text-center space-y-2">
-                          <Upload className="size-6 text-muted-foreground mx-auto group-hover:text-emerald-500 transition-colors" />
-                          <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Upload QR</p>
+                {/* QR Code Segment */}
+                <div className="md:col-span-2 space-y-2 flex flex-col">
+                  <Label className="text-[10px] font-bold uppercase text-muted-foreground">Verify Address via QR</Label>
+                  <label className="flex-1 flex flex-col items-center justify-center border border-dashed border-border/60 rounded-xl bg-muted/30 hover:bg-muted/50 hover:border-primary/40 transition-all cursor-pointer group min-h-[140px] overflow-hidden relative">
+                    {qrPreview ? (
+                      <>
+                        <img src={qrPreview} alt="QR" className="absolute inset-0 w-full h-full object-contain p-2" />
+                        <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-sm">
+                          <Upload className="size-5 mb-1" />
+                          <span className="text-[10px] font-bold uppercase">Change QR</span>
                         </div>
-                      )}
-                      <input type="file" className="hidden" accept="image/*" onChange={handleQrChange} />
-                    </label>
-                    <div className="w-[140px] bg-muted/20 rounded-2xl p-3 border border-border/40 space-y-2">
-                      <p className="text-[8px] font-black uppercase opacity-40 leading-none">Security Tips</p>
-                      {[
-                        "TRC20 is instant",
-                        "Check gas fees",
-                        "Admin verified"
-                      ].map(tip => (
-                        <div key={tip} className="flex items-center gap-1.5 leading-none">
-                          <CheckCircle2 className="size-2 text-emerald-500 shrink-0" />
-                          <span className="text-[8px] font-bold text-muted-foreground truncate">{tip}</span>
+                      </>
+                    ) : (
+                      <div className="text-center space-y-2 p-4">
+                        <div className="size-10 rounded-full bg-background flex items-center justify-center mx-auto shadow-sm">
+                          <QrCode className="size-4 text-muted-foreground group-hover:text-primary transition-colors" />
                         </div>
-                      ))}
-                    </div>
-                  </div>
+                        <p className="text-[10px] font-semibold text-muted-foreground">Upload optional QR identity</p>
+                      </div>
+                    )}
+                    <input type="file" className="hidden" accept="image/*" onChange={handleQrChange} />
+                  </label>
                 </div>
+
               </div>
-              <div className="flex justify-end pt-2 border-t border-border/60">
-                <Button onClick={handleSaveWallet} className="font-black bg-emerald-600 hover:bg-emerald-700 shadow-lg shadow-emerald-500/20 px-8">
-                  {walletSaved ? "Identity Saved" : "Save Final Wallet"}
+              <div className="flex justify-end pt-6 mt-6 border-t border-border/40">
+                <Button onClick={handleSaveWallet} variant="secondary" className="font-bold px-8 shadow-sm">
+                  {walletSaved ? "Identity Saved" : "Save Crypto Preferences"}
                 </Button>
               </div>
             </CardContent>
           </Card>
 
-          {/* Account Details Form */}
-          <Card className="border-border/60 shadow-none">
-            <CardHeader>
-              <CardTitle className="text-sm font-black uppercase tracking-widest">General Business Identity</CardTitle>
-              <CardDescription className="text-xs">Update your public profile details</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase opacity-60">Legal Business Name</Label>
-                  <Input value={name} onChange={e => setName(e.target.value)} className="bg-muted/10" />
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase opacity-60">Primary Support Email</Label>
-                  <Input value={email} onChange={e => setEmail(e.target.value)} className="bg-muted/10 transition-opacity opacity-60" disabled />
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase opacity-60">Registered Phone</Label>
-                  <Input value={phone} onChange={e => setPhone(e.target.value)} className="bg-muted/10" />
-                </div>
-              </div>
-              <div className="flex justify-end pt-4 border-t border-border/40">
-                <Button onClick={handleSaveProfile} variant="secondary" className="font-bold tracking-tight px-6">
-                  Save Changes
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+
 
         </div>
       </div>
@@ -577,68 +591,65 @@ export default function MerchantProfilePage() {
       <Dialog open={isMethodDialogOpen} onOpenChange={setIsMethodDialogOpen}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
-            <DialogTitle className="text-xl font-black uppercase tracking-tight">
-              {editingMethod ? "Modify Withdrawal Method" : "Add Local Method"}
+            <DialogTitle className="text-xl font-black uppercase tracking-tight text-center mt-2">
+              {editingMethod ? "Edit Details" : "New Local Method"}
             </DialogTitle>
-            <DialogDescription className="text-xs font-medium">
-              Configure your bKash or Nagad number for instant settlements.
-            </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-6 py-4">
+          <div className="grid gap-5 py-2">
             <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase opacity-60">Financial Provider</Label>
-              <div className="flex gap-4">
+              <Label className="text-[10px] font-bold uppercase text-muted-foreground">Available Provider</Label>
+              <div className="grid grid-cols-2 gap-3">
                 {[
-                  { id: "BKASH", label: "bKash", color: "bg-pink-500", active: methodForm.type === "BKASH" },
-                  { id: "NAGAD", label: "Nagad", color: "bg-orange-500", active: methodForm.type === "NAGAD" }
+                  { id: "BKASH", label: "bKash" },
+                  { id: "NAGAD", label: "Nagad" }
                 ].map(provider => (
                   <Button
                     key={provider.id}
                     variant="outline"
-                    className={`flex-1 h-16 flex-col gap-1 transition-all ${provider.active ? `border-${provider.id === "BKASH" ? "pink-500" : "orange-500"} bg-muted` : "opacity-60"
-                      }`}
+                    className={`h-11 justify-start gap-2 transition-all ${methodForm.type === provider.id ? `border-primary bg-primary/5 text-primary` : "text-muted-foreground"}`}
                     onClick={() => setMethodForm(prev => ({ ...prev, type: provider.id as any }))}
                   >
-                    <div className={`size-3 rounded-full ${provider.color}`} />
-                    <span className="text-[10px] font-black uppercase tracking-widest">{provider.label}</span>
+                    <div className={`size-2.5 rounded-sm ${methodForm.type === provider.id ? 'bg-primary' : 'bg-muted-foreground/30'}`} />
+                    <span className="text-xs font-bold uppercase tracking-widest">{provider.label}</span>
                   </Button>
                 ))}
               </div>
             </div>
             <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase opacity-60">Financial Number</Label>
+              <Label className="text-[10px] font-bold uppercase text-muted-foreground">Mobile Number</Label>
               <div className="relative">
                 <Smartphone className="absolute left-3 top-3.5 size-4 text-muted-foreground" />
                 <Input
-                  placeholder="017XXXXXXXX"
-                  className="pl-10 h-11 font-black tracking-widest"
+                  placeholder="e.g. 017..."
+                  className="pl-10 h-11 font-black bg-background"
                   value={methodForm.number}
                   onChange={e => setMethodForm(prev => ({ ...prev, number: e.target.value }))}
                 />
               </div>
             </div>
             <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase opacity-60">Personal Label (Optional)</Label>
+              <Label className="text-[10px] font-bold uppercase text-muted-foreground">Reference Label <span className="text-muted-foreground/50 font-normal lowercase">(optional)</span></Label>
               <Input
-                placeholder="e.g. My Personal Wallet"
+                placeholder="e.g. Checking Account"
                 value={methodForm.label}
+                className="bg-background h-11"
                 onChange={e => setMethodForm(prev => ({ ...prev, label: e.target.value }))}
               />
             </div>
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-muted/30 border border-border/60">
+            <div className="flex items-center gap-3 p-3 mt-1 rounded-xl bg-muted/30 border border-border/40">
               <input
                 type="checkbox"
                 id="isDefault"
-                className="size-4 rounded border-gray-300 text-primary focus:ring-primary"
+                className="size-4 rounded border-border bg-background cursor-pointer"
                 checked={methodForm.isDefault}
                 onChange={e => setMethodForm(prev => ({ ...prev, isDefault: e.target.checked }))}
               />
               <label htmlFor="isDefault" className="text-xs font-bold text-foreground cursor-pointer">Set as default withdrawal method</label>
             </div>
           </div>
-          <DialogFooter>
-            <Button onClick={handleSaveMethod} className="w-full font-black tracking-tight h-11 bg-primary shadow-xl shadow-primary/20">
-              {editingMethod ? "Confirm Changes" : "Save Local Method"}
+          <DialogFooter className="mt-2">
+            <Button onClick={handleSaveMethod} className="w-full font-bold tracking-tight h-11">
+              {editingMethod ? "Confirm Output" : "Save Method"}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -1,10 +1,8 @@
 export type OrderStatus =
-  | "PENDING_PAYMENT"
-  | "PAYMENT_SUBMITTED"
-  | "PAYMENT_VERIFICATION"
-  | "PAID_APPROVED"
-  | "REJECTED_FAILED"
+  | "ACTIVE"
+  | "INACTIVE"
   | "COMPLETED"
+  | "REJECTED"
 
 
 export type WithdrawalStatus =
@@ -13,7 +11,7 @@ export type WithdrawalStatus =
   | "COMPLETED"
   | "REJECTED"
 
-export type MerchantStatus = "ACTIVE" | "INACTIVE" | "BLOCKED"
+export type MerchantStatus = "ACTIVE" | "INACTIVE" | "BLOCKED" | "REJECTED"
 
 export type UserRole = "admin" | "merchant"
 
@@ -50,6 +48,7 @@ export interface Merchant {
   status: MerchantStatus
   totalOrders: number
   totalVolume: number
+  totalProfit?: number
   balance: number
   walletAddress?: string
   walletNetwork?: WalletNetwork

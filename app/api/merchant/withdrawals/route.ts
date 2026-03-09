@@ -37,25 +37,14 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: "Amount and method are required" }, { status: 400 });
         }
 
-        const withdrawalAmount = parseFloat(amount);
-        if (isNaN(withdrawalAmount) || withdrawalAmount <= 0) {
-            return NextResponse.json({ error: "Invalid amount" }, { status: 400 });
+        const withdrawalAmount = Math.round(parseFloat(amount) * 100) / 100;
+        if (isNaN(withdrawalAmount) || withdrawalAmount < 10) {
+            return NextResponse.json({ error: "Minimum withdrawal amount is $10.00" }, { status: 400 });
         }
 
-        // Fetch merchant to check balance
-        const merchant = await prisma.user.findUnique({
-            where: { id: session.userId },
-        });
+        const safeNotes = notes ? String(notes).slice(0, 500) : null;
 
-        if (!merchant) {
-            return NextResponse.json({ error: "Merchant not found" }, { status: 404 });
-        }
-
-        if (merchant.balance < withdrawalAmount) {
-            return NextResponse.json({ error: "Insufficient balance" }, { status: 400 });
-        }
-
-        // Fetch selected withdrawal method
+        // Fetch selected withdrawal method early validation
         const method = await prisma.withdrawalMethod.findUnique({
             where: { id: methodId },
         });
@@ -64,27 +53,35 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: "Invalid withdrawal method" }, { status: 400 });
         }
 
-        // Create withdrawal and deduct balance in a transaction
+        // Execute dynamic balance check and withdrawal creation natively inside an ACID transaction to prevent concurrent double-spend
         const withdrawal = await prisma.$transaction(async (tx) => {
-            // Deduct balance
-            await tx.user.update({
-                where: { id: session.userId },
-                data: { balance: { decrement: withdrawalAmount } },
+            const merchantOrders = await tx.order.findMany({
+                where: { merchantId: session.userId, status: "COMPLETED" },
+                select: { totalAmount: true, expectedProfit: true }
             });
 
-            // Create withdrawal
-            // Explicitly cast to address persistent IDE sync issues after schema updates
-            const withdrawalData = {
-                merchant: { connect: { id: session.userId } },
-                amount: withdrawalAmount,
-                methodType: method.type,
-                methodNumber: method.number,
-                notes,
-                status: "PENDING",
-            } as any;
+            const merchantWithdrawals = await tx.withdrawal.findMany({
+                where: { merchantId: session.userId, status: { in: ["PENDING", "APPROVED", "COMPLETED"] } },
+                select: { amount: true }
+            });
+
+            const totalEarned = merchantOrders.reduce((sum, o) => sum + o.totalAmount + o.expectedProfit, 0);
+            const totalWithdrawnAndPending = merchantWithdrawals.reduce((sum, w) => sum + w.amount, 0);
+            const derivedBalance = Math.round((totalEarned - totalWithdrawnAndPending) * 100) / 100;
+
+            if (derivedBalance < withdrawalAmount) {
+                throw new Error("Insufficient balance");
+            }
 
             return await tx.withdrawal.create({
-                data: withdrawalData,
+                data: {
+                    merchantId: session.userId,
+                    amount: withdrawalAmount,
+                    methodType: method.type,
+                    methodNumber: method.number,
+                    notes: safeNotes,
+                    status: "PENDING",
+                } as any,
             });
         });
 

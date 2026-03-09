@@ -12,7 +12,7 @@ export async function GET() {
 
         const orders = await prisma.order.findMany({
             where: {
-                merchantId: session.userId,
+                merchantId: session.userId
             },
             orderBy: {
                 createdAt: "desc",

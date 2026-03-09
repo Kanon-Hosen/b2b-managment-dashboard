@@ -58,6 +58,9 @@ import {
   Wallet,
   QrCode,
   ExternalLink,
+  WalletCards,
+  ClockAlert,
+  BadgeCheck
 } from "lucide-react"
 import { toast } from "sonner"
 
@@ -69,12 +72,25 @@ export default function AdminWithdrawalsPage() {
   const [detailItem, setDetailItem] = React.useState<any | null>(null)
   const [confirmPaid, setConfirmPaid] = React.useState<any | null>(null)
   const [confirmReject, setConfirmReject] = React.useState<any | null>(null)
+  const [exchangeRate, setExchangeRate] = React.useState<number>(120)
 
   const fetchData = React.useCallback(async () => {
     try {
-      const res = await fetch("/api/admin/withdrawals")
-      if (res.ok) {
-        setWithdrawals(await res.json())
+      setLoading(true)
+      const [wRes, sRes] = await Promise.all([
+        fetch("/api/admin/withdrawals"),
+        fetch("/api/admin/settings")
+      ])
+
+      if (wRes.ok) {
+        setWithdrawals(await wRes.json())
+      }
+
+      if (sRes.ok) {
+        const settings = await sRes.json()
+        if (settings.usdtToBdtRate) {
+          setExchangeRate(settings.usdtToBdtRate)
+        }
       }
     } catch (error) {
       console.error("Error fetching withdrawals:", error)
@@ -136,6 +152,53 @@ export default function AdminWithdrawalsPage() {
         )}
       </PageHeader>
 
+      <div className="grid gap-4 md:grid-cols-3">
+        <Card className="border-border/60 bg-muted/10 shadow-sm">
+          <CardContent className="p-6">
+            <div className="flex items-center gap-2 text-muted-foreground mb-4">
+              <WalletCards className="size-4" />
+              <h3 className="text-sm font-semibold tracking-tight uppercase">Lifetime Volume</h3>
+            </div>
+            <div className="flex flex-col gap-1">
+              <span className="text-2xl font-black">{formatCurrency(withdrawals.filter(w => w.status !== 'REJECTED').reduce((acc, curr) => acc + curr.amount, 0))}</span>
+              <span className="text-xs text-muted-foreground font-medium">
+                ৳{(withdrawals.filter(w => w.status !== 'REJECTED').reduce((acc, curr) => acc + curr.amount, 0) * exchangeRate).toLocaleString("en-BD", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </span>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-border/60 bg-amber-500/5 shadow-sm">
+          <CardContent className="p-6">
+            <div className="flex items-center gap-2 text-amber-600 mb-4">
+              <ClockAlert className="size-4" />
+              <h3 className="text-sm font-semibold tracking-tight uppercase">Pending Review</h3>
+            </div>
+            <div className="flex flex-col gap-1">
+              <span className="text-2xl font-black">{formatCurrency(withdrawals.filter(w => w.status === 'PENDING').reduce((acc, curr) => acc + curr.amount, 0))}</span>
+              <span className="text-xs text-amber-600/70 font-medium">
+                ৳{(withdrawals.filter(w => w.status === 'PENDING').reduce((acc, curr) => acc + curr.amount, 0) * exchangeRate).toLocaleString("en-BD", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </span>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-border/60 bg-emerald-500/5 shadow-sm">
+          <CardContent className="p-6">
+            <div className="flex items-center gap-2 text-emerald-600 mb-4">
+              <BadgeCheck className="size-4" />
+              <h3 className="text-sm font-semibold tracking-tight uppercase">Completed Value</h3>
+            </div>
+            <div className="flex flex-col gap-1">
+              <span className="text-2xl font-black">{formatCurrency(withdrawals.filter(w => w.status === 'COMPLETED').reduce((acc, curr) => acc + curr.amount, 0))}</span>
+              <span className="text-xs text-emerald-600/70 font-medium">
+                ৳{(withdrawals.filter(w => w.status === 'COMPLETED').reduce((acc, curr) => acc + curr.amount, 0) * exchangeRate).toLocaleString("en-BD", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </span>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
       <Card className="border-border/60">
         <CardContent className="pt-6">
           <div className="space-y-4">
@@ -178,7 +241,14 @@ export default function AdminWithdrawalsPage() {
                     >
                       <TableCell className="font-medium text-foreground">{w.id}</TableCell>
                       <TableCell>{w.merchantName}</TableCell>
-                      <TableCell className="font-semibold">{formatCurrency(w.amount)}</TableCell>
+                      <TableCell>
+                        <div className="flex flex-col">
+                          <span className="font-semibold text-foreground">{formatCurrency(w.amount)}</span>
+                          <span className="text-[10px] text-muted-foreground font-medium">
+                            ৳{(w.amount * exchangeRate).toLocaleString("en-BD", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </span>
+                        </div>
+                      </TableCell>
                       <TableCell>
                         <StatusBadge status={w.status as WithdrawalStatus} type="withdrawal" />
                       </TableCell>
@@ -265,9 +335,14 @@ export default function AdminWithdrawalsPage() {
           {detailItem && (
             <div className="space-y-5 pt-1">
               {/* Amount */}
-              <div className="flex items-center justify-between rounded-xl border border-border/60 bg-muted/30 px-4 py-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between rounded-xl border border-border/60 bg-muted/30 px-4 py-3 gap-2">
                 <span className="text-sm text-muted-foreground">Withdrawal Amount</span>
-                <span className="text-2xl font-bold">{formatCurrency(detailItem.amount)}</span>
+                <div className="flex flex-col items-start sm:items-end">
+                  <span className="text-2xl font-black tracking-tight text-primary">{formatCurrency(detailItem.amount)}</span>
+                  <span className="text-xs font-semibold text-muted-foreground">
+                    ≈ ৳{(detailItem.amount * exchangeRate).toLocaleString("en-BD", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
+                </div>
               </div>
 
               {/* Merchant Wallet */}
@@ -401,7 +476,7 @@ export default function AdminWithdrawalsPage() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="bg-destructive text-white hover:bg-destructive/90"
               onClick={() => {
                 if (confirmReject) {
                   updateStatus(confirmReject.id, "REJECTED")

@@ -114,7 +114,8 @@ export function OrderCreationForm({ onSuccess, initialData }: OrderCreationFormP
 
     async function onSubmit(data: OrderFormValues) {
         try {
-            const response = await fetch("/api/admin/orders", {
+            const url = initialData ? `/api/admin/orders/${initialData.id}` : "/api/admin/orders";
+            const response = await fetch(url, {
                 method: initialData ? "PATCH" : "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(data),

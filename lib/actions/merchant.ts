@@ -43,21 +43,45 @@ export async function createMerchantAction(formData: FormData) {
     }
 }
 
+import { unstable_noStore as noStore } from "next/cache";
+
 export async function getMerchantsAction() {
+    noStore();
     try {
         const merchants = await prisma.user.findMany({
             where: {
                 role: "MERCHANT",
+            },
+            include: {
+                orders: {
+                    where: { status: "COMPLETED" },
+                    select: { totalAmount: true, expectedProfit: true }
+                },
+                withdrawals: {
+                    where: { status: { not: "REJECTED" } },
+                    select: { amount: true }
+                }
             },
             orderBy: {
                 createdAt: "desc",
             },
         });
         return {
-            merchants: merchants.map((m) => ({
-                ...m,
-                status: m.status,
-            })) as any[],
+            merchants: merchants.map((m) => {
+                const totalInvestment = m.orders.reduce((sum, o) => sum + o.totalAmount, 0);
+                const totalProfit = m.orders.reduce((sum, o) => sum + o.expectedProfit, 0);
+                const totalWithdrawals = m.withdrawals.reduce((sum, w) => sum + w.amount, 0);
+
+                const { orders, withdrawals, ...userProps } = m;
+                return {
+                    ...userProps,
+                    status: userProps.status,
+                    totalOrders: orders.length,
+                    totalVolume: totalInvestment,
+                    totalProfit: totalProfit,
+                    balance: totalInvestment + totalProfit - totalWithdrawals,
+                };
+            }),
         };
     } catch (error) {
         console.error("Failed to fetch merchants:", error);

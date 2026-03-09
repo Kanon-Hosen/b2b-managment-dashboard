@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
+import Link from "next/link"
 import { ORDER_STATUS_CONFIG } from "@/lib/constants"
 import type { OrderStatus, Order } from "@/lib/types"
 import { StatusBadge } from "@/components/shared/status-badge"
@@ -96,6 +97,11 @@ export default function MerchantOrdersPage() {
             />
           </div>
 
+          <div className="md:hidden flex items-center gap-2 text-[10px] text-muted-foreground bg-primary/5 p-2 px-4 shadow-inner border-b border-border/40">
+            <span className="animate-pulse">👉</span>
+            <span>Swipe table horizontally to review payment details</span>
+          </div>
+
           <div className="overflow-x-auto">
             <Table>
               <TableHeader className="bg-muted/10">
@@ -158,13 +164,16 @@ export default function MerchantOrdersPage() {
                       </TableCell>
                       <TableCell className="text-right align-middle">
                         <div className="flex items-center justify-end gap-2">
-                          {order.status === "PENDING_PAYMENT" && (
-                            <Button
-                              size="sm"
-                              className="h-8 px-3 text-[11px] font-bold bg-primary hover:bg-primary/90 rounded-full"
-                              onClick={() => router.push(`/merchant/orders/${order.id}/pay`)}
-                            >
-                              Pay Now
+                          {order.status === "INACTIVE" && !order.merchantId && (
+                            <Link href={`/merchant/orders/${order.id}/pay`}>
+                              <Button variant="default" size="sm" className="w-full sm:w-auto mt-2 bg-primary/10 text-primary hover:bg-primary/20 border-primary/20">
+                                Pay Now
+                              </Button>
+                            </Link>
+                          )}
+                          {order.status === "ACTIVE" && (
+                            <Button variant="outline" size="sm" className="w-full sm:w-auto mt-2 text-success border-success/30 bg-success/10" disabled>
+                              Processing
                             </Button>
                           )}
                           <Button

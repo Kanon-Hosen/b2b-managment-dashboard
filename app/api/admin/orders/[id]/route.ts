@@ -4,7 +4,7 @@ import { getSession } from "@/lib/auth";
 
 export async function GET(
     request: Request,
-    { params }: { params: { id: string } }
+    { params }: { params: Promise<{ id: string }> }
 ) {
     try {
         const session = await getSession();
@@ -40,7 +40,7 @@ export async function GET(
 
 export async function PATCH(
     request: Request,
-    { params }: { params: { id: string } }
+    { params }: { params: Promise<{ id: string }> }
 ) {
     try {
         const session = await getSession();
@@ -51,14 +51,36 @@ export async function PATCH(
 
         const { id } = await params;
         const body = await request.json();
-        const { status, adminPaymentDetails } = body;
+        const updateData: any = {};
+
+        if (body.status !== undefined) updateData.status = body.status;
+        if (body.adminPaymentDetails !== undefined) updateData.adminPaymentDetails = body.adminPaymentDetails;
+
+        // Support updates from the edit order form
+        if (body.productName !== undefined) updateData.productName = body.productName;
+        if (body.quantity !== undefined) updateData.quantity = body.quantity;
+        if (body.unitPrice !== undefined) updateData.unitPrice = body.unitPrice;
+        if (body.profitPercentage !== undefined) updateData.profitPercentage = body.profitPercentage;
+
+        if (body.quantity !== undefined && body.unitPrice !== undefined) {
+            updateData.totalAmount = body.quantity * body.unitPrice;
+        }
+
+        // If we have totalAmount (either calculated or existing) and profitPercentage, calculate expectedProfit
+        if (updateData.totalAmount !== undefined && body.profitPercentage !== undefined) {
+            updateData.expectedProfit = updateData.totalAmount * (body.profitPercentage / 100);
+        } else if (body.quantity !== undefined && body.unitPrice !== undefined && body.profitPercentage === undefined) {
+            // Edge case: if unitPrice/qty changes but profit doesn't (though in form they both send)
+            // Realistically the form sends all of them.
+        }
+
+        if (body.targetType !== undefined) {
+            updateData.allowedMerchants = body.targetType === "specific" && Array.isArray(body.merchantIds) ? body.merchantIds : [];
+        }
 
         const order = await prisma.order.update({
             where: { id },
-            data: {
-                status,
-                adminPaymentDetails,
-            } as any,
+            data: updateData,
         });
 
         return NextResponse.json(order);
@@ -70,7 +92,7 @@ export async function PATCH(
 
 export async function DELETE(
     request: Request,
-    { params }: { params: { id: string } }
+    { params }: { params: Promise<{ id: string }> }
 ) {
     try {
         const session = await getSession();

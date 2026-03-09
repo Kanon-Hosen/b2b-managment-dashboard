@@ -24,14 +24,14 @@ export function RecentOrdersTable({ orders }: { orders: Order[] }) {
           <TableHead>Merchant</TableHead>
           <TableHead>Amount</TableHead>
           <TableHead>Status</TableHead>
-          <TableHead className="hidden sm:table-cell">Date</TableHead>
+          <TableHead>Date</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {orders.map((order) => (
           <TableRow key={order.id}>
             <TableCell className="font-medium text-foreground">
-              {order.id}
+              <span className="font-mono text-xs">{order.id.slice(0, 8)}</span>
             </TableCell>
             <TableCell>{order.merchantName}</TableCell>
             <TableCell className="font-medium">
@@ -40,7 +40,7 @@ export function RecentOrdersTable({ orders }: { orders: Order[] }) {
             <TableCell>
               <StatusBadge status={order.status} type="order" />
             </TableCell>
-            <TableCell className="hidden text-muted-foreground sm:table-cell">
+            <TableCell className="text-muted-foreground">
               {formatDate(order.createdAt)}
             </TableCell>
           </TableRow>

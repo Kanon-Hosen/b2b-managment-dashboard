@@ -5,7 +5,7 @@ import { WithdrawalStatus } from "@prisma/client";
 
 export async function PATCH(
     req: Request,
-    { params }: { params: { id: string } }
+    { params }: { params: Promise<{ id: string }> }
 ) {
     try {
         const session = await getSession();
@@ -14,7 +14,7 @@ export async function PATCH(
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
 
-        const { id } = params;
+        const { id } = await params;
         const body = await req.json();
         const { status, txHash, notes } = body;
 
@@ -30,22 +30,24 @@ export async function PATCH(
             return NextResponse.json({ error: "Withdrawal not found" }, { status: 404 });
         }
 
-        // If rejection, refund the merchant balance
-        if (status === "REJECTED" && withdrawal.status !== "REJECTED") {
-            await prisma.$transaction(async (tx) => {
-                await tx.user.update({
-                    where: { id: withdrawal.merchantId },
-                    data: { balance: { increment: withdrawal.amount } },
-                });
+        if (withdrawal.status === "COMPLETED" || withdrawal.status === "REJECTED") {
+            return NextResponse.json({ error: "Withdrawal is already finalized" }, { status: 400 });
+        }
 
-                await tx.withdrawal.update({
-                    where: { id },
-                    data: {
-                        status: "REJECTED",
-                        notes: notes || withdrawal.notes,
-                        processedAt: new Date(),
-                    },
-                });
+        // Enforce data sanitization on admin inputs
+        const safeNotes = notes ? String(notes).slice(0, 500) : withdrawal.notes;
+        const safeTxHash = txHash ? String(txHash).slice(0, 255) : withdrawal.txHash;
+
+        // If rejection, mark as REJECTED. The dynamic balance calculation naturally "refunds" 
+        // this amount by excluding REJECTED withdrawals from the total withdrawn sum.
+        if (status === "REJECTED") {
+            await prisma.withdrawal.update({
+                where: { id },
+                data: {
+                    status: "REJECTED",
+                    notes: safeNotes,
+                    processedAt: new Date(),
+                },
             });
         } else {
             // Normal status update (e.g. PENDING -> APPROVED -> COMPLETED)
@@ -53,9 +55,9 @@ export async function PATCH(
                 where: { id },
                 data: {
                     status: status as WithdrawalStatus,
-                    txHash: txHash || withdrawal.txHash,
-                    notes: notes || withdrawal.notes,
-                    processedAt: (status === "COMPLETED" || status === "REJECTED") ? new Date() : withdrawal.processedAt,
+                    txHash: safeTxHash,
+                    notes: safeNotes,
+                    processedAt: (status === "COMPLETED") ? new Date() : withdrawal.processedAt,
                 },
             });
         }

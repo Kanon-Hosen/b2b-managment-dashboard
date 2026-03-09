@@ -138,7 +138,7 @@ export default function AdminOrdersPage() {
 
   const updateStatus = async (id: string, newStatus: string) => {
     try {
-      const res = await fetch(`/api/admin/orders/${id}/status`, {
+      const res = await fetch(`/api/admin/orders/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: newStatus }),
@@ -250,6 +250,11 @@ export default function AdminOrdersPage() {
                 filterOptions={filterOptions}
               />
 
+              <div className="sm:hidden flex items-center gap-2 text-xs text-muted-foreground bg-muted/40 p-2 rounded-lg">
+                <span className="animate-pulse">👉</span>
+                <span>Swipe table horizontally to see more details</span>
+              </div>
+
               <div className="rounded-xl border border-border/60 overflow-hidden">
                 <Table>
                   <TableHeader className="bg-muted/40">
@@ -282,8 +287,15 @@ export default function AdminOrdersPage() {
                           <TableCell className="text-right align-middle font-bold text-xs">
                             {formatCurrency(order.totalAmount)}
                           </TableCell>
-                          <TableCell className="text-center align-middle">
+                          <TableCell className="text-center align-middle space-y-2">
                             <StatusBadge status={order.status as OrderStatus} type="order" />
+                            {((order as any).paymentMethod || (order as any).txId) && (
+                              <div className="flex justify-center">
+                                <Badge variant="outline" className="text-[10px] h-5 px-1.5 bg-emerald-500/10 text-emerald-600 border-emerald-500/20 font-medium">
+                                  Paid via {(order as any).paymentMethod || 'Crypto'}
+                                </Badge>
+                              </div>
+                            )}
                           </TableCell>
                           <TableCell className="text-right align-middle">
                             <DropdownMenu>
@@ -380,16 +392,61 @@ export default function AdminOrdersPage() {
                         <SelectValue placeholder="Update status" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="PENDING_PAYMENT">Pending Payment</SelectItem>
-                        <SelectItem value="PAYMENT_SUBMITTED">Payment Submitted</SelectItem>
-                        <SelectItem value="PAYMENT_VERIFICATION">Payment Verification</SelectItem>
-                        <SelectItem value="PAID_APPROVED">Paid / Approved</SelectItem>
-                        <SelectItem value="REJECTED_FAILED">Rejected / Failed</SelectItem>
+                        <SelectItem value="ACTIVE">Active</SelectItem>
+                        <SelectItem value="INACTIVE">Inactive</SelectItem>
                         <SelectItem value="COMPLETED">Completed</SelectItem>
                       </SelectContent>
                     </Select>
                   </CardContent>
                 </Card>
+
+                {((selectedOrder as any).txId || (selectedOrder as any).paymentMethod) && (
+                  <Card className="border-emerald-500/20 bg-emerald-500/[0.02] shadow-sm overflow-hidden shadow-emerald-500/5">
+                    <div className="bg-emerald-500/10 border-b border-emerald-500/10 px-4 py-2 flex items-center justify-between">
+                      <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400">
+                        <CheckCircle className="size-4" />
+                        <span className="text-xs font-bold uppercase tracking-wider">Payment Submitted</span>
+                      </div>
+                    </div>
+                    <CardContent className="p-4 space-y-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        {(selectedOrder as any).paymentMethod && (
+                          <div>
+                            <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-tighter mb-1">Method</p>
+                            <Badge variant="secondary" className="font-mono text-xs">{(selectedOrder as any).paymentMethod}</Badge>
+                          </div>
+                        )}
+                        {(selectedOrder as any).txId && (
+                          <div className="sm:col-span-2">
+                            <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-tighter mb-1">Transaction ID</p>
+                            <div className="flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-2 overflow-hidden">
+                              <code className="font-mono text-xs text-foreground flex-1 truncate">
+                                {(selectedOrder as any).txId}
+                              </code>
+                              <Button
+                                variant="ghost" size="icon" className="size-6 shrink-0 hover:bg-emerald-500/20 hover:text-emerald-600 transition-colors"
+                                onClick={() => {
+                                  navigator.clipboard.writeText((selectedOrder as any).txId!)
+                                  toast.success("TxID copied to clipboard")
+                                }}
+                              >
+                                <Copy className="size-3" />
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+                        {(selectedOrder as any).adminPaymentDetails && (
+                          <div className="sm:col-span-2">
+                            <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-tighter mb-1">Sent To / Additional Info</p>
+                            <div className="p-2.5 rounded-lg border border-border/40 bg-muted/20 text-sm font-medium whitespace-pre-wrap">
+                              {(selectedOrder as any).adminPaymentDetails}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <section className="space-y-3 p-4 rounded-xl border border-border/60 bg-muted/20">
@@ -446,28 +503,7 @@ export default function AdminOrdersPage() {
                   </div>
                 </section>
 
-                {(selectedOrder as any).txId && (
-                  <section className="space-y-2">
-                    <div className="flex items-center gap-2 text-muted-foreground px-1">
-                      <ListFilter className="size-3.5" />
-                      <span className="text-[10px] font-bold uppercase tracking-wider">Transaction ID</span>
-                    </div>
-                    <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-muted/40 p-3 overflow-hidden">
-                      <code className="font-mono text-xs text-foreground flex-1 truncate">
-                        {(selectedOrder as any).txId}
-                      </code>
-                      <Button
-                        variant="ghost" size="icon" className="size-8 shrink-0 hover:bg-primary/10 hover:text-primary transition-colors"
-                        onClick={() => {
-                          navigator.clipboard.writeText((selectedOrder as any).txId!)
-                          toast.success("TxID copied to clipboard")
-                        }}
-                      >
-                        <Copy className="size-4" />
-                      </Button>
-                    </div>
-                  </section>
-                )}
+
               </div>
 
               <div className="p-6 bg-muted/30 border-t border-border/60 flex justify-between items-center">

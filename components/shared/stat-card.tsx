@@ -21,14 +21,23 @@ interface StatCardProps {
   value: string
   change: number
   icon: string
+  onClick?: () => void
+  isActive?: boolean
 }
 
-export function StatCard({ title, value, change, icon }: StatCardProps) {
+export function StatCard({ title, value, change, icon, onClick, isActive }: StatCardProps) {
   const isPositive = change >= 0
   const IconComponent = ICON_MAP[icon] ?? DollarSign
 
   return (
-    <Card className="gap-0 py-0 overflow-hidden border-border/60">
+    <Card
+      onClick={onClick}
+      className={cn(
+        "gap-0 py-0 overflow-hidden border-border/60 transition-all duration-200",
+        onClick && "cursor-pointer hover:border-primary/50 hover:shadow-md",
+        isActive && "border-primary bg-primary/5 ring-1 ring-primary/20"
+      )}
+    >
       <CardContent className="p-5">
         <div className="flex items-start justify-between">
           <div className="flex flex-col gap-1">

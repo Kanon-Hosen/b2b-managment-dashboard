@@ -17,6 +17,7 @@ export async function middleware(request: NextRequest) {
     const isPublicRoute =
         pathname === "/login" ||
         pathname === "/register" ||
+        pathname === "/login/forgot-password" ||
         pathname === "/" ||
         pathname.startsWith("/api/auth");
 

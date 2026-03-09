@@ -84,7 +84,7 @@ export default function MerchantOrderDetailPage() {
                         variant="ghost"
                         size="sm"
                         className="group -ml-2 text-muted-foreground hover:text-primary transition-colors hover:bg-transparent"
-                        onClick={() => router.push("/merchant/orders/details")}
+                        onClick={() => router.push("/merchant/orders")}
                     >
                         <ArrowLeft className="mr-2 size-4 group-hover:-translate-x-1 transition-transform" />
                         Back to Search
@@ -136,9 +136,8 @@ export default function MerchantOrderDetailPage() {
                                 <div className="absolute top-[18px] left-[5%] right-[5%] h-0.5 bg-muted hidden md:block" />
 
                                 {[
-                                    { label: 'Pending', icon: Clock, active: true },
-                                    { label: 'Payment', icon: Wallet, active: ['PAYMENT_SUBMITTED', 'PAYMENT_VERIFICATION', 'PAID_APPROVED', 'COMPLETED'].includes(order.status) },
-                                    { label: 'Confirmed', icon: ShieldCheck, active: ['PAID_APPROVED', 'COMPLETED'].includes(order.status) },
+                                    { label: 'Inactive', icon: Clock, active: ['INACTIVE', 'ACTIVE', 'COMPLETED'].includes(order.status) },
+                                    { label: 'Active', icon: Wallet, active: ['ACTIVE', 'COMPLETED'].includes(order.status) },
                                     { label: 'Completed', icon: CheckCircle2, active: order.status === 'COMPLETED' }
                                 ].map((step, idx) => (
                                     <div key={idx} className="relative z-10 flex md:flex-col items-center gap-4 md:gap-3 py-2 md:py-0 group">
@@ -193,7 +192,7 @@ export default function MerchantOrderDetailPage() {
                     </div>
 
                     {/* Conditional Views based on status */}
-                    {order.status === "PENDING_PAYMENT" ? (
+                    {order.status === "ACTIVE" ? (
                         <Card className="border-primary/30 bg-primary/[0.03] overflow-hidden border-t-4 border-t-primary animate-in zoom-in-95 duration-500">
                             <CardContent className="p-0">
                                 <div className="grid grid-cols-1 md:grid-cols-2">
@@ -247,7 +246,7 @@ export default function MerchantOrderDetailPage() {
                                 </div>
                             </CardContent>
                         </Card>
-                    ) : (order.status === "COMPLETED" || order.status === "PAYMENT_CONFIRMED") && (
+                    ) : order.status === "COMPLETED" && (
                         <Card className="border-emerald-500/20 bg-emerald-500/[0.03] overflow-hidden border-l-4 border-l-emerald-500 shadow-xl shadow-emerald-500/5 animate-in slide-in-from-left-4 duration-500">
                             <CardContent className="p-8 flex flex-col md:flex-row items-center justify-between gap-8">
                                 <div className="space-y-4 flex-1">
@@ -311,13 +310,13 @@ export default function MerchantOrderDetailPage() {
                                 </div>
 
                                 <div className="relative pl-8 group">
-                                    <div className={`absolute left-0 top-1 size-6 rounded-full border-2 bg-background flex items-center justify-center z-10 transition-transform group-hover:scale-110 ${order.status !== "PENDING" ? "border-primary bg-primary/10" : "border-border"
+                                    <div className={`absolute left-0 top-1 size-6 rounded-full border-2 bg-background flex items-center justify-center z-10 transition-transform group-hover:scale-110 ${order.status !== "INACTIVE" ? "border-primary bg-primary/10" : "border-border"
                                         }`}>
-                                        <Smartphone className={`size-3 ${order.status !== "PENDING" ? "text-primary" : "text-muted-foreground/30"}`} />
+                                        <Smartphone className={`size-3 ${order.status !== "INACTIVE" ? "text-primary" : "text-muted-foreground/30"}`} />
                                     </div>
                                     <div>
-                                        <p className={`text-xs font-black uppercase tracking-widest transition-colors ${order.status !== "PENDING" ? "text-foreground/80" : "text-muted-foreground/30"}`}>Payment Stage</p>
-                                        <p className="text-[10px] font-bold text-muted-foreground mt-0.5">{order.status === "PENDING" ? "Awaiting start..." : "Active phase"}</p>
+                                        <p className={`text-xs font-black uppercase tracking-widest transition-colors ${order.status !== "INACTIVE" ? "text-foreground/80" : "text-muted-foreground/30"}`}>Payment Stage</p>
+                                        <p className="text-[10px] font-bold text-muted-foreground mt-0.5">{order.status === "INACTIVE" ? "Waiting for admin approval..." : "Active phase"}</p>
                                     </div>
                                 </div>
 

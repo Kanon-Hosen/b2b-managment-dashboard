@@ -3,7 +3,8 @@
 import * as React from "react"
 import { MERCHANT_STATUS_CONFIG } from "@/lib/constants"
 import type { MerchantStatus, Merchant } from "@/lib/types"
-import { StatusBadge } from "@/components/shared/status-badge"
+
+import { StatCard } from "@/components/shared/stat-card"
 import {
   DataTableToolbar,
   PageHeader,
@@ -44,9 +45,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { MoreHorizontal, Plus, Store, Eye, Ban, CheckCircle, UserCheck, UserPlus } from "lucide-react"
+import { MoreHorizontal, Plus, Store, Eye, Ban, CheckCircle, UserCheck, UserPlus, Users, Clock, ShieldAlert, Trash2 } from "lucide-react"
 import { toast } from "sonner"
-import { createMerchantAction, getMerchantsAction } from "@/lib/actions/merchant"
+import { createMerchantAction, getMerchantsAction, deleteMerchantAction } from "@/lib/actions/merchant"
 import { Badge } from "@/components/ui/badge"
 
 export default function AdminMerchantsPage() {
@@ -93,12 +94,12 @@ export default function AdminMerchantsPage() {
     })
   }, [merchants, search, statusFilter, sourceFilter])
 
-  const statusOptions = Object.entries(MERCHANT_STATUS_CONFIG).map(
-    ([value, config]) => ({
-      value,
-      label: config.label,
-    })
-  )
+  const statusOptions = [
+    { value: "ACTIVE", label: "Active" },
+    { value: "INACTIVE", label: "Pending Approvals" },
+    { value: "BLOCKED", label: "Blocked Accounts" },
+    { value: "REJECTED", label: "Rejected" },
+  ]
 
   const handleCreateMerchant = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -116,6 +117,56 @@ export default function AdminMerchantsPage() {
     }
     setIsSubmitting(false)
   }
+
+  const [isDeleting, setIsDeleting] = React.useState<string | null>(null)
+
+  const handleDeleteMerchant = async (merchantId: string) => {
+    if (!confirm("Are you sure you want to delete this merchant? This action cannot be undone.")) {
+      return
+    }
+
+    setIsDeleting(merchantId)
+    const result = await deleteMerchantAction(merchantId)
+
+    if (result.success) {
+      toast.success("Merchant deleted successfully")
+      fetchMerchants()
+    } else {
+      toast.error(result.error || "Failed to delete merchant")
+    }
+    setIsDeleting(null)
+  }
+
+  const handleUpdateStatus = async (merchantId: string, status: MerchantStatus) => {
+    try {
+      const response = await fetch(`/api/admin/merchants/${merchantId}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to update status");
+      }
+
+      toast.success(result.message);
+      fetchMerchants();
+    } catch (error: any) {
+      toast.error(error.message || "Failed to update status");
+    }
+  };
+
+  const stats = React.useMemo(() => {
+    return {
+      total: merchants.length,
+      waiting: merchants.filter(m => m.status === "INACTIVE").length,
+      registered: merchants.filter(m => !m.isManual).length,
+      manual: merchants.filter(m => m.isManual).length,
+      blocked: merchants.filter(m => m.status === "BLOCKED").length,
+    }
+  }, [merchants]);
 
   return (
     <div className="space-y-6">
@@ -160,6 +211,49 @@ export default function AdminMerchantsPage() {
         </Dialog>
       </PageHeader>
 
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <StatCard
+          title="Total Merchants"
+          value={stats.total.toLocaleString()}
+          change={0}
+          icon="Users"
+          onClick={() => { setStatusFilter("all"); setSourceFilter("all"); }}
+          isActive={statusFilter === "all" && sourceFilter === "all"}
+        />
+        <StatCard
+          title="Pending Approvals"
+          value={stats.waiting.toLocaleString()}
+          change={0}
+          icon="Clock"
+          onClick={() => { setStatusFilter("INACTIVE"); setSourceFilter("all"); }}
+          isActive={statusFilter === "INACTIVE"}
+        />
+        <StatCard
+          title="Self Registered"
+          value={stats.registered.toLocaleString()}
+          change={0}
+          icon="UserCheck"
+          onClick={() => { setSourceFilter("registered"); setStatusFilter("all"); }}
+          isActive={sourceFilter === "registered"}
+        />
+        <StatCard
+          title="Admin Created"
+          value={stats.manual.toLocaleString()}
+          change={0}
+          icon="UserPlus"
+          onClick={() => { setSourceFilter("manual"); setStatusFilter("all"); }}
+          isActive={sourceFilter === "manual"}
+        />
+        <StatCard
+          title="Blocked Accounts"
+          value={stats.blocked.toLocaleString()}
+          change={0}
+          icon="ShieldAlert"
+          onClick={() => { setStatusFilter("BLOCKED"); setSourceFilter("all"); }}
+          isActive={statusFilter === "BLOCKED"}
+        />
+      </div>
+
       <Card className="border-border/60">
         <CardContent className="pt-6">
           <div className="space-y-4">
@@ -180,11 +274,16 @@ export default function AdminMerchantsPage() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Sources</SelectItem>
-                    <SelectItem value="manual">Manually Created</SelectItem>
+                    <SelectItem value="manual">Admin Created</SelectItem>
                     <SelectItem value="registered">Self Registered</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+
+            <div className="md:hidden flex items-center gap-2 text-xs text-muted-foreground bg-muted/40 p-2 rounded-lg">
+              <span className="animate-pulse">👉</span>
+              <span>Swipe table horizontally to see more details</span>
             </div>
 
             {isLoading ? (
@@ -202,11 +301,11 @@ export default function AdminMerchantsPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Merchant</TableHead>
-                    <TableHead className="hidden md:table-cell">Email</TableHead>
+                    <TableHead>Email</TableHead>
                     <TableHead>Source</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="hidden sm:table-cell">Orders</TableHead>
-                    <TableHead className="hidden lg:table-cell">Balance</TableHead>
+                    <TableHead>Total Profit</TableHead>
+                    <TableHead>Total Investment</TableHead>
+                    <TableHead>Balance</TableHead>
                     <TableHead className="w-10" />
                   </TableRow>
                 </TableHeader>
@@ -222,13 +321,10 @@ export default function AdminMerchantsPage() {
                             <span className="font-medium text-foreground">
                               {merchant.name}
                             </span>
-                            <span className="text-[10px] text-muted-foreground md:hidden">
-                              {merchant.email}
-                            </span>
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell className="hidden text-muted-foreground md:table-cell">
+                      <TableCell className="text-muted-foreground">
                         {merchant.email}
                       </TableCell>
                       <TableCell>
@@ -245,15 +341,14 @@ export default function AdminMerchantsPage() {
                         )}
                       </TableCell>
                       <TableCell>
-                        <StatusBadge
-                          status={merchant.status as MerchantStatus}
-                          type="merchant"
-                        />
+                        <span className="font-medium text-emerald-600">
+                          {formatCurrency(merchant.totalProfit || 0)}
+                        </span>
                       </TableCell>
-                      <TableCell className="hidden sm:table-cell">
-                        {merchant.totalOrders}
+                      <TableCell>
+                        {formatCurrency(merchant.totalVolume || 0)}
                       </TableCell>
-                      <TableCell className="hidden font-medium lg:table-cell">
+                      <TableCell className="font-medium">
                         {formatCurrency(merchant.balance)}
                       </TableCell>
                       <TableCell>
@@ -265,26 +360,55 @@ export default function AdminMerchantsPage() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuItem>
+                            {/* <DropdownMenuItem>
                               <Eye className="mr-2 size-4" />
                               View Details
-                            </DropdownMenuItem>
+                            </DropdownMenuItem> */}
+                            {merchant.status === "INACTIVE" && (
+                              <>
+                                <DropdownMenuItem
+                                  onClick={() => handleUpdateStatus(merchant.id, "ACTIVE")}
+                                  className="text-emerald-600"
+                                >
+                                  <CheckCircle className="mr-2 size-4" />
+                                  Approve
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  onClick={() => handleUpdateStatus(merchant.id, "REJECTED")}
+                                  className="text-destructive"
+                                >
+                                  <Ban className="mr-2 size-4" />
+                                  Reject
+                                </DropdownMenuItem>
+                              </>
+                            )}
+
+                            {merchant.status === "ACTIVE" && (
+                              <DropdownMenuItem
+                                className="text-destructive"
+                                onClick={() => handleUpdateStatus(merchant.id, "BLOCKED")}
+                              >
+                                <Ban className="mr-2 size-4" />
+                                Block
+                              </DropdownMenuItem>
+                            )}
+
+                            {merchant.status === "BLOCKED" && (
+                              <DropdownMenuItem
+                                onClick={() => handleUpdateStatus(merchant.id, "ACTIVE")}
+                                className="text-emerald-600"
+                              >
+                                <CheckCircle className="mr-2 size-4" />
+                                Unblock
+                              </DropdownMenuItem>
+                            )}
                             <DropdownMenuItem
-                              onClick={() =>
-                                toast.success(`${merchant.name} approved`)
-                              }
+                              onClick={() => handleDeleteMerchant(merchant.id)}
+                              disabled={isDeleting === merchant.id}
+                              className="text-destructive focus:text-destructive"
                             >
-                              <CheckCircle className="mr-2 size-4" />
-                              Approve
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              className="text-destructive"
-                              onClick={() =>
-                                toast.error(`${merchant.name} blocked`)
-                              }
-                            >
-                              <Ban className="mr-2 size-4" />
-                              Block
+                              <Trash2 className="mr-2 size-4" />
+                              {isDeleting === merchant.id ? "Deleting..." : "Delete"}
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>

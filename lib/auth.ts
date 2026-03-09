@@ -191,18 +191,42 @@ export async function getSession(): Promise<SessionPayload | null> {
     const cookieStore = await cookies();
     const accessToken = cookieStore.get(ACCESS_TOKEN_COOKIE)?.value;
 
+    let payload: SessionPayload | null = null;
+
     if (accessToken) {
-        const payload = await verifyToken(accessToken);
-        if (payload) return payload;
+        payload = await verifyToken(accessToken);
     }
 
     // If access token is missing or expired, try refresh token
-    const refreshToken = cookieStore.get(REFRESH_TOKEN_COOKIE)?.value;
-    if (refreshToken) {
-        const result = await refreshSession(refreshToken);
-        if (result) {
-            return await verifyToken(result.accessToken);
+    if (!payload) {
+        const refreshToken = cookieStore.get(REFRESH_TOKEN_COOKIE)?.value;
+        if (refreshToken) {
+            const result = await refreshSession(refreshToken);
+            if (result) {
+                payload = await verifyToken(result.accessToken);
+            }
         }
+    }
+
+    if (payload) {
+        // Enforce DB status check to instantly kick blocked/inactive users out 
+        // (Admins bypass strict status checks unless specifically implemented)
+        if (payload.role === "MERCHANT") {
+            const user = await prisma.user.findUnique({
+                where: { id: payload.userId },
+                select: { status: true }
+            });
+
+            const status = user?.status as string;
+            if (!user || status === "BLOCKED" || status === "REJECTED" || status === "INACTIVE") {
+                // Token exists but user is restricted - clear their session forcibly
+                cookieStore.delete(ACCESS_TOKEN_COOKIE);
+                cookieStore.delete(REFRESH_TOKEN_COOKIE);
+                return null;
+            }
+        }
+
+        return payload;
     }
 
     return null;

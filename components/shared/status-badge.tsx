@@ -20,7 +20,7 @@ export function StatusBadge({ status, type }: StatusBadgeProps) {
       ? ORDER_STATUS_CONFIG[status as OrderStatus]
       : type === "withdrawal"
         ? WITHDRAWAL_STATUS_CONFIG[status as WithdrawalStatus]
-        : MERCHANT_STATUS_CONFIG[status as MerchantStatus]
+        : MERCHANT_STATUS_CONFIG[status.toLowerCase() as keyof typeof MERCHANT_STATUS_CONFIG]
 
   if (!config) return null
 

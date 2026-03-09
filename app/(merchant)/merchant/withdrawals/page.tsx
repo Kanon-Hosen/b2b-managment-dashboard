@@ -6,11 +6,9 @@ import type { WithdrawalStatus } from "@/lib/types"
 import { StatusBadge } from "@/components/shared/status-badge"
 import {
   DataTableToolbar,
-  PageHeader,
   EmptyState,
   formatCurrency,
   formatDate,
-  truncateAddress,
 } from "@/components/shared/data-table-toolbar"
 import {
   Table,
@@ -42,6 +40,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs"
 
 export default function MerchantWithdrawalsPage() {
   const [search, setSearch] = React.useState("")
@@ -93,36 +97,50 @@ export default function MerchantWithdrawalsPage() {
   )
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Withdrawal Request"
-        description="Submit and track your USDT withdrawal requests."
-      >
+    <div className="space-y-6 pb-20">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-black tracking-tight">Withdrawal Requests</h1>
+          <p className="text-muted-foreground mt-1">Submit, manage, and track your profit withdrawal requests securely.</p>
+        </div>
         <Dialog open={newWithdrawalOpen} onOpenChange={setNewWithdrawalOpen}>
           <DialogTrigger asChild>
-            <Button className="gap-2">
-              <Plus className="size-4" />
-              New Withdrawal
+            <Button className="w-full md:w-auto gap-2 rounded-full shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all font-bold tracking-wide group">
+              <Plus className="size-4 group-hover:rotate-90 transition-transform duration-300" />
+              Request Withdrawal
             </Button>
           </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Request Withdrawal</DialogTitle>
-              <DialogDescription>
-                Submit a new USDT withdrawal request
+          <DialogContent className="sm:max-w-[425px]">
+            <DialogHeader className="pt-2">
+              <div className="mx-auto w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-4">
+                <ArrowDownToLine className="size-6 text-primary" />
+              </div>
+              <DialogTitle className="text-2xl font-black tracking-tight text-center">New Request</DialogTitle>
+              <DialogDescription className="text-center">
+                Submit a new withdrawal request to your registered method.
               </DialogDescription>
             </DialogHeader>
             <form
-              className="space-y-4"
+              className="space-y-5 mt-4"
               onSubmit={async (e) => {
                 e.preventDefault()
                 const formData = new FormData(e.currentTarget)
-                const amount = formData.get("amount")
-                const methodId = formData.get("methodId")
-                const notes = formData.get("notes")
+                const amount = formData.get("amount") as string
+                const methodId = formData.get("methodId") as string
+                const notes = formData.get("notes") as string
 
                 if (!methodId) {
                   toast.error("Please select a withdrawal method")
+                  return
+                }
+
+                if (parseFloat(amount) < 10) {
+                  toast.error("Minimum withdrawal amount is $10.00")
+                  return
+                }
+
+                if (profile && parseFloat(amount) > profile.balance) {
+                  toast.error("Insufficient balance for this withdrawal.")
                   return
                 }
 
@@ -139,7 +157,7 @@ export default function MerchantWithdrawalsPage() {
                     throw new Error(error.error || "Failed to submit request")
                   }
 
-                  toast.success("Withdrawal request submitted")
+                  toast.success("Withdrawal request submitted successfully!")
                   setNewWithdrawalOpen(false)
                   fetchData()
                 } catch (error: any) {
@@ -150,27 +168,39 @@ export default function MerchantWithdrawalsPage() {
               }}
             >
               <div className="space-y-2">
-                <Label htmlFor="wd-amount">Amount ($)</Label>
-                <Input
-                  id="wd-amount"
-                  name="amount"
-                  type="number"
-                  placeholder="0.00"
-                  step="0.01"
-                  min="10"
-                  required
-                />
-                {profile && (
-                  <p className="text-xs text-muted-foreground">
-                    Available balance: {formatCurrency(profile.balance)}
-                  </p>
-                )}
+                <div className="flex justify-between items-end">
+                  <Label htmlFor="wd-amount" className="font-bold">Withdrawal Amount (USDT)</Label>
+                  {profile && (
+                    <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-widest">
+                      Available: {formatCurrency(profile.balance)}
+                    </span>
+                  )}
+                </div>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-muted-foreground">
+                    $
+                  </span>
+                  <Input
+                    id="wd-amount"
+                    name="amount"
+                    type="number"
+                    placeholder="10.00"
+                    step="0.01"
+                    min="10"
+                    className="pl-7 font-bold text-lg h-12"
+                    required
+                  />
+                </div>
+                <p className="text-[10px] uppercase text-muted-foreground flex items-center gap-1 font-semibold">
+                  * Minimum withdrawal $10.00
+                </p>
               </div>
+
               <div className="space-y-2">
-                <Label htmlFor="wd-method">Withdrawal Method</Label>
+                <Label htmlFor="wd-method" className="font-bold">Destination Method</Label>
                 <Select name="methodId" required>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a method" />
+                  <SelectTrigger className="h-12 font-medium">
+                    <SelectValue placeholder="Select a saved method" />
                   </SelectTrigger>
                   <SelectContent>
                     {methods.length === 0 ? (
@@ -178,104 +208,165 @@ export default function MerchantWithdrawalsPage() {
                     ) : (
                       methods.map((m) => (
                         <SelectItem key={m.id} value={m.id}>
-                          {m.type} - {m.number} ({m.label || "No label"})
+                          <div className="flex items-center gap-2">
+                            <Badge variant="outline" className="text-[9px] uppercase">{m.type}</Badge>
+                            <span>{m.number}</span>
+                          </div>
                         </SelectItem>
                       ))
                     )}
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="wd-notes">Notes (Optional)</Label>
+
+              <div className="space-y-2 pb-2">
+                <Label htmlFor="wd-notes" className="font-bold">Notes <span className="text-muted-foreground font-normal">(Optional)</span></Label>
                 <Input
                   id="wd-notes"
                   name="notes"
-                  placeholder="Any additional information"
+                  className="h-10"
+                  placeholder="e.g. For March expenses"
                 />
               </div>
-              <div className="flex justify-end gap-2 pt-2">
+
+              <div className="grid grid-cols-2 gap-3 pt-2">
                 <Button
                   type="button"
                   variant="outline"
+                  className="w-full h-12 font-bold"
                   onClick={() => setNewWithdrawalOpen(false)}
                 >
                   Cancel
                 </Button>
-                <Button type="submit" disabled={submitting}>
-                  {submitting ? "Submitting..." : "Submit Request"}
+                <Button
+                  type="submit"
+                  className="w-full h-12 font-bold group"
+                  disabled={submitting}
+                >
+                  {submitting ? "Processing..." : (
+                    <>
+                      Submit Request
+                      <ArrowDownToLine className="ml-2 size-4 group-hover:translate-y-0.5 transition-transform" />
+                    </>
+                  )}
                 </Button>
               </div>
             </form>
           </DialogContent>
         </Dialog>
-      </PageHeader>
+      </div>
 
-      <Card className="border-border/60">
-        <CardContent className="pt-6">
-          <div className="space-y-4">
-            <DataTableToolbar
-              searchPlaceholder="Search withdrawals..."
-              searchValue={search}
-              onSearchChange={setSearch}
-              filterOptions={filterOptions}
-              filterValue={statusFilter}
-              onFilterChange={setStatusFilter}
-              filterLabel="Status"
-            />
-
-            {filteredWithdrawals.length === 0 ? (
-              <EmptyState
-                title="No withdrawals yet"
-                description="Your withdrawal history will appear here."
-                icon={ArrowDownToLine}
-              />
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>ID</TableHead>
-                    <TableHead>Amount</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="hidden sm:table-cell">Method</TableHead>
-                    <TableHead className="hidden sm:table-cell">Details</TableHead>
-                    <TableHead className="hidden md:table-cell">Date</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredWithdrawals.map((withdrawal) => (
-                    <TableRow key={withdrawal.id}>
-                      <TableCell className="font-mono text-[10px] text-muted-foreground uppercase">
-                        {withdrawal.id.split("-")[0]}
-                      </TableCell>
-                      <TableCell className="font-medium">
-                        {formatCurrency(withdrawal.amount)}
-                      </TableCell>
-                      <TableCell>
-                        <StatusBadge
-                          status={withdrawal.status.toLowerCase() as WithdrawalStatus}
-                          type="withdrawal"
-                        />
-                      </TableCell>
-                      <TableCell className="hidden sm:table-cell">
-                        <Badge variant="outline" className="text-[10px]">
-                          {withdrawal.methodType}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="hidden sm:table-cell">
-                        <span className="font-mono text-xs text-muted-foreground">
-                          {withdrawal.methodNumber}
-                        </span>
-                      </TableCell>
-                      <TableCell className="hidden text-muted-foreground md:table-cell">
-                        {formatDate(withdrawal.createdAt)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
+      <Card className="border-border/60 shadow-sm overflow-hidden mt-8">
+        <Tabs value={statusFilter} onValueChange={setStatusFilter} className="w-full">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border/40 bg-muted/30 px-6 py-2 gap-4">
+            <div>
+              <h3 className="font-bold text-lg tracking-tight">Withdrawal History</h3>
+              <p className="text-xs text-muted-foreground mt-0.5">Monitor the status of your past requests</p>
+            </div>
+            {/* Switched to a cleaner native Tab interface rather than dropdown filter */}
+            <TabsList className="bg-transparent gap-4 h-10 p-0 self-start sm:self-auto overflow-x-auto w-full sm:w-auto justify-start">
+              <TabsTrigger
+                value="all"
+                className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none h-10 px-2 flex gap-2"
+              >
+                All
+              </TabsTrigger>
+              <TabsTrigger
+                value="pending"
+                className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none h-10 px-2 flex gap-2"
+              >
+                Pending
+              </TabsTrigger>
+              <TabsTrigger
+                value="approved"
+                className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none h-10 px-2 flex gap-2"
+              >
+                Approved
+              </TabsTrigger>
+              <TabsTrigger
+                value="completed"
+                className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none h-10 px-2 flex gap-2"
+              >
+                Completed
+              </TabsTrigger>
+              <TabsTrigger
+                value="rejected"
+                className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none h-10 px-2 flex gap-2"
+              >
+                Rejected
+              </TabsTrigger>
+            </TabsList>
           </div>
-        </CardContent>
+          <CardContent className="p-0">
+            <div className="p-4 border-b border-border/40 bg-background/50">
+              <DataTableToolbar
+                searchPlaceholder="Search withdrawals..."
+                searchValue={search}
+                onSearchChange={setSearch}
+              />
+
+              {filteredWithdrawals.length === 0 ? (
+                <div className="py-12">
+                  <EmptyState
+                    title="No withdrawals yet"
+                    description="Your withdrawal history will appear here."
+                    icon={ArrowDownToLine}
+                  />
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader className="bg-muted/20">
+                      <TableRow>
+                        <TableHead className="w-[100px]">ID</TableHead>
+                        <TableHead>Amount</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead className="hidden sm:table-cell">Method</TableHead>
+                        <TableHead className="hidden sm:table-cell">Details</TableHead>
+                        <TableHead className="hidden md:table-cell text-right">Date</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {filteredWithdrawals.map((withdrawal) => (
+                        <TableRow key={withdrawal.id} className="hover:bg-muted/10 transition-colors">
+                          <TableCell className="font-mono text-[10px] text-muted-foreground uppercase py-4">
+                            WD-{withdrawal.id.split("-")[0]}
+                          </TableCell>
+                          <TableCell>
+                            <div className="font-black text-foreground">
+                              {formatCurrency(withdrawal.amount)}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <StatusBadge
+                              status={withdrawal.status as WithdrawalStatus}
+                              type="withdrawal"
+                            />
+                          </TableCell>
+                          <TableCell className="hidden sm:table-cell">
+                            <Badge variant="secondary" className="text-[10px] tracking-widest bg-primary/10 text-primary border-primary/20">
+                              {withdrawal.methodType}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="hidden sm:table-cell">
+                            <span className="font-mono text-xs text-muted-foreground border-b border-dashed border-border/60 pb-0.5">
+                              {withdrawal.methodNumber}
+                            </span>
+                          </TableCell>
+                          <TableCell className="hidden md:table-cell text-right align-middle">
+                            <div className="text-xs text-muted-foreground">
+                              {formatDate(withdrawal.createdAt)}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Tabs>
       </Card>
     </div>
   )

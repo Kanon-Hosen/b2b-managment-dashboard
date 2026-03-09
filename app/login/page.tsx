@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import * as z from "zod"
-import { Eye, EyeOff, Lock, Mail, User, ArrowRight, Ticket } from "lucide-react"
+import { Eye, EyeOff, Lock, Mail, User, ArrowRight, Ticket, AlertCircle } from "lucide-react"
 import { toast } from "sonner"
+import Link from "next/link"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -30,7 +31,10 @@ const loginSchema = z.object({
 const registerSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters" }),
   email: z.string().email({ message: "Invalid email address" }),
-  password: z.string().min(6, { message: "Password must be at least 6 characters" }),
+  password: z
+    .string()
+    .min(8, { message: "Password must be at least 8 characters" })
+    .regex(/[0-9]/, { message: "Password must contain at least one number" }),
   referralCode: z.string().optional(),
 })
 
@@ -42,6 +46,7 @@ export default function LoginPage() {
   const [mode, setMode] = React.useState<"login" | "register">("login")
   const [showPassword, setShowPassword] = React.useState(false)
   const [loading, setLoading] = React.useState(false)
+  const [errorMsg, setErrorMsg] = React.useState<string | null>(null)
 
   const loginForm = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
@@ -63,6 +68,7 @@ export default function LoginPage() {
 
   async function onLogin(data: LoginValues) {
     setLoading(true)
+    setErrorMsg(null)
     try {
       const response = await fetch("/api/auth/login", {
         method: "POST",
@@ -84,7 +90,7 @@ export default function LoginPage() {
         router.push("/merchant/dashboard");
       }
     } catch (error: any) {
-      toast.error(error.message || "Failed to sign in");
+      setErrorMsg(error.message || "Failed to sign in")
     } finally {
       setLoading(false)
     }
@@ -92,6 +98,7 @@ export default function LoginPage() {
 
   async function onRegister(data: RegisterValues) {
     setLoading(true)
+    setErrorMsg(null)
     try {
       const response = await fetch("/api/auth/register", {
         method: "POST",
@@ -105,10 +112,12 @@ export default function LoginPage() {
         throw new Error(result.error || "Failed to create account");
       }
 
-      toast.success("Account created successfully. Please sign in.");
+      toast.success("Account created successfully. Please wait for admin approval before signing in.", {
+        duration: 8000
+      });
       setMode("login");
     } catch (error: any) {
-      toast.error(error.message || "Failed to create account");
+      setErrorMsg(error.message || "Failed to create account")
     } finally {
       setLoading(false)
     }
@@ -116,6 +125,7 @@ export default function LoginPage() {
 
   const toggleMode = () => {
     setMode(mode === "login" ? "register" : "login")
+    setErrorMsg(null)
     loginForm.reset()
     registerForm.reset()
   }
@@ -140,6 +150,34 @@ export default function LoginPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
+            {errorMsg && (
+              <div className="mb-4 rounded-md bg-destructive/15 p-3 border border-destructive/30">
+                <div className="flex">
+                  <div className="flex-shrink-0">
+                    <AlertCircle className="h-5 w-5 text-destructive" aria-hidden="true" />
+                  </div>
+                  <div className="ml-3 flex-1 md:flex md:justify-between">
+                    <p className="text-sm text-destructive font-medium">
+                      {errorMsg}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+            {mode === "login" && (
+              <div className="mb-4 rounded-md bg-blue-50 dark:bg-blue-900/40 p-3 border border-blue-200 dark:border-blue-800">
+                <div className="flex">
+                  <div className="flex-shrink-0">
+                    <Ticket className="h-5 w-5 text-blue-400" aria-hidden="true" />
+                  </div>
+                  <div className="ml-3 flex-1 md:flex md:justify-between">
+                    <p className="text-sm text-blue-700 dark:text-blue-300">
+                      New accounts require <strong>admin approval</strong> before you can sign in.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
             {mode === "login" ? (
               <Form {...loginForm} key="admin-login-form">
                 <form onSubmit={loginForm.handleSubmit(onLogin)} className="space-y-4 pt-2">
@@ -168,7 +206,19 @@ export default function LoginPage() {
                     name="password"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Password</FormLabel>
+                        <div className="flex items-center justify-between">
+                          <FormLabel>Password</FormLabel>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              router.push("/login/forgot-password");
+                            }}
+                            className="text-xs text-primary hover:underline underline-offset-4 relative z-10"
+                          >
+                            Forgot Password?
+                          </button>
+                        </div>
                         <FormControl>
                           <div className="relative">
                             <Lock className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />

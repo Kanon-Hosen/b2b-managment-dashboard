@@ -85,6 +85,7 @@ export default function MerchantPaymentPage() {
 
     const [paymentMethod, setPaymentMethod] = React.useState<PayMethod>("bkash")
     const [txId, setTxId] = React.useState("")
+    const [senderDetails, setSenderDetails] = React.useState("")
 
     // Live USDT → BDT exchange rate
     const usdtRate = settings?.usdtToBdtRate || 110;
@@ -158,10 +159,12 @@ export default function MerchantPaymentPage() {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
-        if (!txId.trim()) {
-            toast.error("Please enter a Transaction ID (TxID)")
+        if (!txId.trim() || !senderDetails.trim()) {
+            toast.error("Please enter both Transaction ID and Sender Details")
             return
         }
+
+        const adminDetailsPayload = `Sent To: ${getReceiverNumber()}\nSent From: ${senderDetails.trim()}`;
 
         setSubmitting(true)
         try {
@@ -171,7 +174,7 @@ export default function MerchantPaymentPage() {
                 body: JSON.stringify({
                     paymentMethod,
                     txId: txId.trim(),
-                    adminPaymentDetails: getReceiverNumber(),
+                    adminPaymentDetails: adminDetailsPayload,
                 }),
             })
             if (res.ok) {
@@ -523,9 +526,27 @@ export default function MerchantPaymentPage() {
                                             )}
                                         </div>
                                     </div>
-                                    <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                                    <p className="text-xs text-muted-foreground flex items-center gap-1.5 mb-4">
                                         <Info className="size-3" />
                                         Please double-check the TxID before submitting to avoid delays.
+                                    </p>
+                                </div>
+
+                                <div className="space-y-3 mt-4">
+                                    <Label htmlFor="senderDetails" className="text-sm font-semibold text-foreground">
+                                        Your {isCrypto ? "Wallet Address" : `${cfg.label} Number`} (Sender)
+                                    </Label>
+                                    <Input
+                                        id="senderDetails"
+                                        placeholder={isCrypto ? "e.g. Txyz123..." : "e.g. 017..."}
+                                        value={senderDetails}
+                                        onChange={(e) => setSenderDetails(e.target.value)}
+                                        className="h-14 text-lg font-mono tracking-wider border-border/60 bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all rounded-xl"
+                                        required
+                                    />
+                                    <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                                        <Info className="size-3" />
+                                        Enter the number or wallet address you sent the funds from.
                                     </p>
                                 </div>
 
@@ -550,7 +571,7 @@ export default function MerchantPaymentPage() {
 
                                 <Button
                                     type="submit"
-                                    disabled={submitting || !txId.trim()}
+                                    disabled={submitting || !txId.trim() || !senderDetails.trim()}
                                     className="w-full h-14 text-base font-bold tracking-wide rounded-2xl shadow-lg shadow-primary/20 hover:shadow-xl hover:shadow-primary/30 transition-all gap-2 relative overflow-hidden group"
                                 >
                                     <div className="absolute inset-0 w-full h-full bg-white/20 -translate-x-full group-hover:animate-[shimmer_1.5s_infinite] pointer-events-none" />

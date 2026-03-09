@@ -10,7 +10,7 @@ export async function GET() {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
 
-        const merchant = await prisma.user.findUnique({
+        const merchantRecord = await prisma.user.findUnique({
             where: { id: session.userId },
             select: {
                 id: true,
@@ -19,13 +19,35 @@ export async function GET() {
                 walletAddress: true,
                 walletNetwork: true,
                 walletQrUrl: true,
-                balance: true,
+                status: true,
+                orders: {
+                    where: { status: "COMPLETED" },
+                    select: { totalAmount: true, expectedProfit: true }
+                },
+                withdrawals: {
+                    where: { status: { not: "REJECTED" } },
+                    select: { amount: true }
+                }
             },
         });
 
-        if (!merchant) {
+        if (!merchantRecord) {
             return NextResponse.json({ error: "Merchant not found" }, { status: 404 });
         }
+
+        const totalInvestment = merchantRecord.orders.reduce((sum, o) => sum + o.totalAmount, 0);
+        const totalProfit = merchantRecord.orders.reduce((sum, o) => sum + o.expectedProfit, 0);
+        const totalWithdrawals = merchantRecord.withdrawals.reduce((sum, w) => sum + w.amount, 0);
+
+        const { orders, withdrawals, ...merchantParams } = merchantRecord;
+
+        const merchant = {
+            ...merchantParams,
+            totalOrders: orders.length,
+            totalVolume: totalInvestment,
+            totalProfit: totalProfit,
+            balance: totalInvestment + totalProfit - totalWithdrawals
+        };
 
         return NextResponse.json(merchant);
     } catch (error) {

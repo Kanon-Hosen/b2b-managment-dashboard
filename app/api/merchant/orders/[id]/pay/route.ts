@@ -5,7 +5,7 @@ import { OrderStatus } from "@prisma/client";
 
 export async function POST(
     request: Request,
-    { params }: { params: { id: string } }
+    { params }: { params: Promise<{ id: string }> }
 ) {
     try {
         const session = await getSession();
@@ -46,8 +46,8 @@ export async function POST(
                 throw new Error("You do not have permission to claim this specific order");
             }
 
-            // If it's not pending payment, it cannot be paid for or claimed
-            if ((currentOrder.status as string) !== "PENDING_PAYMENT") {
+            // If it's not active, it cannot be paid for or claimed
+            if ((currentOrder.status as string) !== "ACTIVE") {
                 throw new Error("Order is no longer available");
             }
 
@@ -59,7 +59,7 @@ export async function POST(
                     txId,
                     paymentMethod,
                     adminPaymentDetails,
-                    status: "PAYMENT_SUBMITTED" as any,
+                    status: "ACTIVE" as any,
                     paymentDate: new Date(),
                 } as any,
             });

@@ -1,29 +1,21 @@
 import type { Order, Merchant, Withdrawal, DashboardStats, AdminSettings, OrderStatus } from "./types"
 
 export const ORDER_STATUS_CONFIG: Record<OrderStatus, { label: string; className: string }> = {
-  PENDING_PAYMENT: {
-    label: "Pending Payment",
-    className: "bg-warning/15 text-warning-foreground border-warning/30",
-  },
-  PAYMENT_SUBMITTED: {
-    label: "Payment Submitted",
-    className: "bg-indigo-500/10 text-indigo-600 border-indigo-500/25",
-  },
-  PAYMENT_VERIFICATION: {
-    label: "Payment Verification",
-    className: "bg-info/15 text-info-foreground border-info/30",
-  },
-  PAID_APPROVED: {
-    label: "Paid / Approved",
+  ACTIVE: {
+    label: "Active",
     className: "bg-success/15 text-success border-success/30",
   },
-  REJECTED_FAILED: {
-    label: "Rejected / Failed",
-    className: "bg-destructive/10 text-destructive border-destructive/25",
+  INACTIVE: {
+    label: "Inactive",
+    className: "bg-muted text-muted-foreground border-border",
   },
   COMPLETED: {
     label: "Completed",
-    className: "bg-success/15 text-success border-success/30",
+    className: "bg-primary/10 text-primary border-primary/25",
+  },
+  REJECTED: {
+    label: "Rejected",
+    className: "bg-destructive/10 text-destructive border-destructive/25",
   },
 } as const
 
@@ -59,14 +51,19 @@ export const MERCHANT_STATUS_CONFIG = {
     label: "Blocked",
     className: "bg-destructive/10 text-destructive border-destructive/25",
   },
+  rejected: {
+    label: "Rejected",
+    className: "bg-destructive/20 text-destructive border-destructive/40",
+  },
 } as const
 
 export const ADMIN_NAV_ITEMS = [
   { title: "Dashboard", href: "/admin/dashboard", icon: "LayoutDashboard" },
   { title: "Merchant Management", href: "/admin/merchants", icon: "Store" },
   { title: "Order Management", href: "/admin/orders", icon: "ShoppingCart" },
+  { title: "Order Approvals", href: "/admin/order-approvals", icon: "CheckSquare" },
   { title: "Withdrawal Management", href: "/admin/withdrawals", icon: "ArrowDownToLine" },
-  { title: "Wallet Settings", href: "/admin/settings", icon: "Settings" },
+  { title: "Settings", href: "/admin/settings", icon: "Settings" },
 ]
 
 export const MERCHANT_NAV_ITEMS = [
@@ -141,7 +138,7 @@ export const MOCK_ORDERS: Order[] = [
     totalAmount: 89.99,
     profitPercentage: 15,
     expectedProfit: 13.50,
-    status: "PENDING_PAYMENT",
+    status: "INACTIVE",
     txId: undefined,
     createdAt: "2026-02-28T09:00:00Z",
     updatedAt: "2026-02-28T09:00:00Z",
@@ -156,7 +153,7 @@ export const MOCK_ORDERS: Order[] = [
     totalAmount: 3400.00,
     profitPercentage: 8,
     expectedProfit: 272.00,
-    status: "PAID_APPROVED",
+    status: "ACTIVE",
     txId: "0x789ghi012jkl345",
     createdAt: "2026-02-27T14:20:00Z",
     updatedAt: "2026-02-28T08:45:00Z",
@@ -171,7 +168,7 @@ export const MOCK_ORDERS: Order[] = [
     totalAmount: 560.00,
     profitPercentage: 12,
     expectedProfit: 67.20,
-    status: "PENDING_PAYMENT",
+    status: "INACTIVE",
     createdAt: "2026-02-28T07:30:00Z",
     updatedAt: "2026-02-28T07:30:00Z",
   },
@@ -185,7 +182,7 @@ export const MOCK_ORDERS: Order[] = [
     totalAmount: 175.50,
     profitPercentage: 20,
     expectedProfit: 35.10,
-    status: "REJECTED_FAILED",
+    status: "INACTIVE",
     createdAt: "2026-02-26T16:00:00Z",
     updatedAt: "2026-02-27T10:00:00Z",
   },
@@ -199,7 +196,7 @@ export const MOCK_ORDERS: Order[] = [
     totalAmount: 2100.00,
     profitPercentage: 5,
     expectedProfit: 105.00,
-    status: "REJECTED_FAILED",
+    status: "INACTIVE",
     notes: "Awaiting verification",
     createdAt: "2026-02-25T12:00:00Z",
     updatedAt: "2026-02-26T09:30:00Z",
