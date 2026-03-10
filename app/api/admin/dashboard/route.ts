@@ -3,6 +3,8 @@ import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { startOfMonth, subMonths, endOfMonth } from "date-fns";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
     try {
         const session = await getSession();

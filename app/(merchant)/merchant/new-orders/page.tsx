@@ -9,7 +9,6 @@ import { ShoppingCart, TrendingUp, Package, ArrowRight, RefreshCw, Tag } from "l
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
-import { toast } from "sonner"
 
 export default function MerchantNewOrdersPage() {
     const [availableOrders, setAvailableOrders] = React.useState<Order[]>([])

@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
-import { OrderStatus } from "@prisma/client";
 
 export async function POST(
     request: Request,

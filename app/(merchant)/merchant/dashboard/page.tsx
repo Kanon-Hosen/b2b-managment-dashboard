@@ -8,7 +8,7 @@ import { PageHeader, formatCurrency } from "@/components/shared/data-table-toolb
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
-import { ArrowRight, Loader2, ShoppingCart, TrendingUp, PackageSearch, Activity } from "lucide-react"
+import { ArrowRight, Loader2, TrendingUp, PackageSearch, Activity } from "lucide-react"
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Cell } from "recharts"
 
 export default function MerchantDashboardPage() {

@@ -11,9 +11,6 @@ import {
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Separator } from "@/components/ui/separator"
 import {
     Select,
     SelectContent,
@@ -21,10 +18,10 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select"
-import { formatCurrency, formatDate, PageHeader } from "@/components/shared/data-table-toolbar"
+import { formatCurrency, formatDate } from "@/components/shared/data-table-toolbar"
 import { StatusBadge } from "@/components/shared/status-badge"
-import { MOCK_ORDERS, ORDER_STATUS_CONFIG } from "@/lib/constants"
-import type { OrderStatus, Order } from "@/lib/types"
+import { ORDER_STATUS_CONFIG } from "@/lib/constants"
+import type { OrderStatus } from "@/lib/types"
 import { toast } from "sonner"
 
 export default function AdminOrderDetailPage() {

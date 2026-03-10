@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import { MERCHANT_STATUS_CONFIG } from "@/lib/constants"
 import type { MerchantStatus, Merchant } from "@/lib/types"
 
 import { StatCard } from "@/components/shared/stat-card"
@@ -45,7 +44,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { MoreHorizontal, Plus, Store, Eye, Ban, CheckCircle, UserCheck, UserPlus, Users, Clock, ShieldAlert, Trash2 } from "lucide-react"
+import { MoreHorizontal, Plus, Store, Ban, CheckCircle, UserCheck, UserPlus, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { createMerchantAction, getMerchantsAction, deleteMerchantAction } from "@/lib/actions/merchant"
 import { Badge } from "@/components/ui/badge"

@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { MOCK_WITHDRAWALS, WITHDRAWAL_STATUS_CONFIG } from "@/lib/constants"
+import { WITHDRAWAL_STATUS_CONFIG } from "@/lib/constants"
 import type { WithdrawalStatus } from "@/lib/types"
 import { StatusBadge } from "@/components/shared/status-badge"
 import {

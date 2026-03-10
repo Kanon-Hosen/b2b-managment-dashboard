@@ -1,6 +1,5 @@
 "use client"
 
-import * as React from "react"
 import { MoreHorizontal, Edit, Trash2, ExternalLink } from "lucide-react"
 import type { Order, OrderStatus } from "@/lib/types"
 import { ORDER_STATUS_CONFIG } from "@/lib/constants"

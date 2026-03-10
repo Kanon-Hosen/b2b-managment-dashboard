@@ -21,17 +21,15 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Card, CardContent } from "@/components/ui/card"
-import { ShoppingCart, Eye, Clock, TrendingUp, Package, ArrowRight, RefreshCw, Wallet, CheckCircle2, CheckCircle, Ban, XCircle } from "lucide-react"
+import { Eye, Clock } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Separator } from "@/components/ui/separator"
 import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs"
-import { toast } from "sonner"
 
 export default function MerchantOrdersPage() {
   const [myOrders, setMyOrders] = React.useState<Order[]>([])

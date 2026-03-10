@@ -11,13 +11,11 @@ import {
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
-import { formatCurrency, formatDate, PageHeader } from "@/components/shared/data-table-toolbar"
+import { formatCurrency, formatDate } from "@/components/shared/data-table-toolbar"
 import { StatusBadge } from "@/components/shared/status-badge"
-import { MOCK_ORDERS } from "@/lib/constants"
-import type { OrderStatus, Order } from "@/lib/types"
+import type { OrderStatus } from "@/lib/types"
 import { toast } from "sonner"
 
 export default function MerchantOrderDetailPage() {

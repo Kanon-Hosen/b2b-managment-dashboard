@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import Image from "next/image"
 import { Check, Copy, Info } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {

@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import { ORDER_STATUS_CONFIG } from "@/lib/constants"
 import type { OrderStatus, Order } from "@/lib/types"
 import { StatusBadge } from "@/components/shared/status-badge"
 import {

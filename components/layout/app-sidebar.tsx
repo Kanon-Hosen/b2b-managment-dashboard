@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
+import Image from "next/image"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
 import {
@@ -21,7 +22,6 @@ import {
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
-import { Separator } from "@/components/ui/separator"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import {
   Tooltip,
@@ -139,19 +139,18 @@ export function AppSidebar({ navItems, role, userName }: AppSidebarProps) {
       {/* Logo */}
       <div
         className={cn(
-          "flex h-16 items-center border-b border-sidebar-border px-4",
+          "flex h-20 items-center border-b border-sidebar-border px-4",
           collapsed && "justify-center px-2"
         )}
       >
         <div className="flex items-center gap-2.5">
-          <div className="flex size-8 items-center justify-center rounded-lg bg-primary">
-            <span className="text-sm font-bold text-primary-foreground">{platformName.charAt(0).toUpperCase()}</span>
+          <div className="flex items-center justify-center">
+            {collapsed ? (
+              <Image src="/logo.png" alt="Logo" width={32} height={32} className="object-contain" />
+            ) : (
+              <Image src="/logo.png" alt="Logo" width={110} height={40} className="object-contain" />
+            )}
           </div>
-          {!collapsed && (
-            <span className="text-base font-semibold text-sidebar-foreground truncate max-w-[170px]">
-              {platformName}
-            </span>
-          )}
         </div>
       </div>
 
