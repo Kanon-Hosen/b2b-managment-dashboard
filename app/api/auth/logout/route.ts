@@ -1,7 +1,2 @@
-import { NextResponse } from "next/server";
-import { removeAuthSession } from "@/lib/auth";
+export const dynamic = 'force-dynamic';
 
-export async function POST() {
-    await removeAuthSession();
-    return NextResponse.json({ message: "Signed out successfully" });
-}
