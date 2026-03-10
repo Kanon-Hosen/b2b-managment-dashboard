@@ -1,2 +1,94 @@
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
+import { NextResponse } from "next/server";
+import { getSession } from "@/lib/auth";
+import { prisma } from "@/lib/db";
 
+export async function GET() {
+    try {
+        const session = await getSession();
+
+        if (!session || session.role !== "MERCHANT") {
+            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        }
+
+        const withdrawals = await prisma.withdrawal.findMany({
+            where: { merchantId: session.userId },
+            orderBy: { createdAt: "desc" },
+        });
+
+        return NextResponse.json(withdrawals);
+    } catch (error) {
+        console.error("Fetch withdrawals error:", error);
+        return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    }
+}
+
+export async function POST(req: Request) {
+    try {
+        const session = await getSession();
+
+        if (!session || session.role !== "MERCHANT") {
+            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        }
+
+        const body = await req.json();
+        const { amount, methodId, notes } = body;
+
+        if (!amount || !methodId) {
+            return NextResponse.json({ error: "Amount and method are required" }, { status: 400 });
+        }
+
+        const withdrawalAmount = Math.round(parseFloat(amount) * 100) / 100;
+        if (isNaN(withdrawalAmount) || withdrawalAmount < 10) {
+            return NextResponse.json({ error: "Minimum withdrawal amount is $10.00" }, { status: 400 });
+        }
+
+        const safeNotes = notes ? String(notes).slice(0, 500) : null;
+
+        // Fetch selected withdrawal method early validation
+        const method = await prisma.withdrawalMethod.findUnique({
+            where: { id: methodId },
+        });
+
+        if (!method || method.userId !== session.userId) {
+            return NextResponse.json({ error: "Invalid withdrawal method" }, { status: 400 });
+        }
+
+        // Execute dynamic balance check and withdrawal creation natively inside an ACID transaction to prevent concurrent double-spend
+        const withdrawal = await prisma.$transaction(async (tx) => {
+            const merchantOrders = await tx.order.findMany({
+                where: { merchantId: session.userId, status: "COMPLETED" },
+                select: { totalAmount: true, expectedProfit: true }
+            });
+
+            const merchantWithdrawals = await tx.withdrawal.findMany({
+                where: { merchantId: session.userId, status: { in: ["PENDING", "APPROVED", "COMPLETED"] } },
+                select: { amount: true }
+            });
+
+            const totalEarned = merchantOrders.reduce((sum, o) => sum + o.totalAmount + o.expectedProfit, 0);
+            const totalWithdrawnAndPending = merchantWithdrawals.reduce((sum, w) => sum + w.amount, 0);
+            const derivedBalance = Math.round((totalEarned - totalWithdrawnAndPending) * 100) / 100;
+
+            if (derivedBalance < withdrawalAmount) {
+                throw new Error("Insufficient balance");
+            }
+
+            return await tx.withdrawal.create({
+                data: {
+                    merchantId: session.userId,
+                    amount: withdrawalAmount,
+                    methodType: method.type,
+                    methodNumber: method.number,
+                    notes: safeNotes,
+                    status: "PENDING",
+                } as any,
+            });
+        });
+
+        return NextResponse.json(withdrawal);
+    } catch (error) {
+        console.error("Create withdrawal error:", error);
+        return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    }
+}

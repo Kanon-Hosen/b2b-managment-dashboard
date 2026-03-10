@@ -7,7 +7,7 @@ const _geist = Geist({ subsets: ["latin"] });
 const _geistMono = Geist_Mono({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: 'PayAdmin - Order & Payment Management',
+  title: 'Amazon Merchant - Order & Payment Management',
   description: 'B2B Admin-Controlled Order & Manual USDT Payment System',
   icons: {
     icon: [
