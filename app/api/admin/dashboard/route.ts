@@ -83,6 +83,44 @@ export async function GET() {
             });
         }
 
+        // Merchant Performance Matrix
+        const merchants = await prisma.user.findMany({
+            where: { role: "MERCHANT", status: "ACTIVE" },
+            select: { id: true, name: true, email: true }
+        });
+
+        const activeTargetedOrders = await prisma.order.findMany({
+            where: { status: "ACTIVE", merchantId: null, NOT: { allowedMerchants: { equals: [] } } },
+            select: { allowedMerchants: true }
+        });
+
+        const completedOrdersGrouped = await prisma.order.groupBy({
+            by: ['merchantId'],
+            where: { status: "COMPLETED", NOT: { merchantId: null } },
+            _count: { _all: true }
+        });
+
+        const completedMap: Record<string, number> = {};
+        completedOrdersGrouped.forEach(item => {
+            if (item.merchantId) completedMap[item.merchantId] = item._count._all;
+        });
+
+        const pendingMap: Record<string, number> = {};
+        activeTargetedOrders.forEach(order => {
+            order.allowedMerchants.forEach(mId => {
+                pendingMap[mId] = (pendingMap[mId] || 0) + 1;
+            });
+        });
+
+        const merchantStats = merchants.map(m => ({
+            id: m.id,
+            name: m.name,
+            email: m.email,
+            completedCount: completedMap[m.id] || 0,
+            pendingCount: pendingMap[m.id] || 0
+        })).sort((a, b) => (b.completedCount + b.pendingCount) - (a.completedCount + a.pendingCount))
+          .slice(0, 10); // Top 10 active merchants
+
         return NextResponse.json({
             stats: {
                 totalRevenue,
@@ -92,9 +130,10 @@ export async function GET() {
                 activeMerchants: totalMerchantsCount,
                 merchantsChange,
                 pendingWithdrawals: pendingWithdrawalsCount,
-                withdrawalsChange: 0, // Simplifying withdrawal change for now
+                withdrawalsChange: 0,
             },
-            chartData
+            chartData,
+            merchantStats
         });
 
     } catch (error) {

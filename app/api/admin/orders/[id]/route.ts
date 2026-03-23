@@ -104,28 +104,37 @@ export async function PATCH(
                 select: { referredById: true }
             });
 
-            if (merchant?.referredById) {
-                const [referrer, settings] = await Promise.all([
-                    (prisma.user.findUnique as any)({
-                        where: { id: merchant.referredById },
-                        select: { referralCommissionRate: true }
-                    }),
-                    prisma.settings.findUnique({ where: { id: "global" } })
-                ]);
+            // Find current commission rate and calculate
+            const settings = await prisma.settings.findUnique({ where: { id: "global" } });
+            const globalRate = settings?.referralCommissionRate || 0;
 
-                const globalRate = (settings as any)?.referralCommissionRate || 0;
-                const merchantSpecificRate = (referrer as any)?.referralCommissionRate;
+            if (merchant?.referredById) {
+                const referrer = await (prisma.user.findUnique as any)({
+                    where: { id: merchant.referredById },
+                    select: { referralCommissionRate: true }
+                });
+
+                const merchantSpecificRate = referrer?.referralCommissionRate;
                 const commissionRate = merchantSpecificRate !== null && merchantSpecificRate !== undefined ? merchantSpecificRate : globalRate;
 
                 if (commissionRate > 0) {
                     const commission = calculateCommission(order.totalAmount, commissionRate);
 
-                    await prisma.user.update({
-                        where: { id: merchant.referredById },
-                        data: {
-                            referralEarnings: { increment: commission },
-                        }
-                    });
+                    // Update both: Referrer gets earnings, Merchant marks what they generated
+                    await Promise.all([
+                        prisma.user.update({
+                            where: { id: merchant.referredById },
+                            data: {
+                                referralEarnings: { increment: commission },
+                            }
+                        }),
+                        (prisma.user as any).update({
+                            where: { id: existingOrder.merchantId },
+                            data: {
+                                generatedCommission: { increment: commission },
+                            }
+                        })
+                    ]);
                 }
             }
         }

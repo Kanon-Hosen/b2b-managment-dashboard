@@ -12,7 +12,11 @@ export async function GET() {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
 
-        const [methods, settings] = await Promise.all([
+        const [user, methods, settings] = await Promise.all([
+            prisma.user.findUnique({
+                where: { id: session.userId },
+                select: { walletNetwork: true, walletAddress: true }
+            }),
             prisma.withdrawalMethod.findMany({
                 where: { userId: session.userId },
                 orderBy: { createdAt: "desc" },
@@ -20,8 +24,21 @@ export async function GET() {
             prisma.settings.findFirst()
         ]);
 
+        const allMethods = [...methods];
+        if (user?.walletAddress && user?.walletNetwork) {
+            allMethods.push({
+                id: "CRYPTO",
+                userId: session.userId,
+                type: "USDT",
+                number: `${user.walletNetwork} - ${user.walletAddress}`,
+                label: "Crypto Wallet (Profile)",
+                isDefault: false,
+                createdAt: new Date()
+            } as any);
+        }
+
         return NextResponse.json({
-            methods,
+            methods: allMethods,
             settings: {
                 isBkashEnabled: settings?.isBkashWithdrawalEnabled ?? true,
                 isNagadEnabled: settings?.isNagadWithdrawalEnabled ?? true,

@@ -46,6 +46,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs"
+import Link from "next/link"
 
 export default function MerchantWithdrawalsPage() {
   const [search, setSearch] = React.useState("")
@@ -59,12 +60,16 @@ export default function MerchantWithdrawalsPage() {
   const [submitting, setSubmitting] = React.useState(false)
   const [globalSettings, setGlobalSettings] = React.useState<any>(null)
 
+  const [hasPIN, setHasPIN] = React.useState(false)
+  const [selectedMethodId, setSelectedMethodId] = React.useState<string | null>(null)
+
   const fetchData = React.useCallback(async () => {
     try {
-      const [wRes, mRes, pRes] = await Promise.all([
+      const [wRes, mRes, pRes, pinRes] = await Promise.all([
         fetch("/api/merchant/withdrawals"),
         fetch("/api/merchant/withdrawal-methods"),
         fetch("/api/merchant/profile"),
+        fetch("/api/merchant/withdrawal-pin"),
       ])
 
       if (wRes.ok) setWithdrawals(await wRes.json())
@@ -74,6 +79,10 @@ export default function MerchantWithdrawalsPage() {
         setGlobalSettings(data.settings || null)
       }
       if (pRes.ok) setProfile(await pRes.json())
+      if (pinRes.ok) {
+        const data = await pinRes.json()
+        setHasPIN(data.hasPIN)
+      }
     } catch (error) {
       console.error("Error fetching data:", error)
       toast.error("Failed to load data")
@@ -224,7 +233,11 @@ export default function MerchantWithdrawalsPage() {
 
               <div className="space-y-2">
                 <Label htmlFor="wd-method" className="font-bold">Destination Method</Label>
-                <Select name="methodId" required>
+                <Select 
+                  name="methodId" 
+                  required 
+                  onValueChange={(val) => setSelectedMethodId(val)}
+                >
                   <SelectTrigger className="h-12 font-medium">
                     <SelectValue placeholder="Select a saved method" />
                   </SelectTrigger>
@@ -240,10 +253,12 @@ export default function MerchantWithdrawalsPage() {
                         
                         return (
                           <SelectItem key={m.id} value={m.id} disabled={!isEnabled}>
-                            <div className="flex items-center gap-2">
-                              <Badge variant="outline" className="text-[9px] uppercase">{m.type}</Badge>
-                              <span>{m.number}</span>
-                              {!isEnabled && <span className="text-[10px] text-destructive italic ml-1 font-bold">(Disabled by Admin)</span>}
+                            <div className="flex items-center justify-between w-full">
+                              <div className="flex items-center gap-2">
+                                <Badge variant="outline" className="text-[9px] uppercase">{m.type}</Badge>
+                                <span>{m.number}</span>
+                              </div>
+                              {!isEnabled && <span className="text-[9px] text-destructive bg-destructive/10 px-1.5 py-0.5 rounded font-black uppercase ml-2">Unavailable</span>}
                             </div>
                           </SelectItem>
                         );
@@ -251,7 +266,47 @@ export default function MerchantWithdrawalsPage() {
                     )}
                   </SelectContent>
                 </Select>
+                {selectedMethodId && methods.find(m => m.id === selectedMethodId) && (() => {
+                  const m = methods.find(m => m.id === selectedMethodId);
+                  const isEnabled = 
+                    (m.type === 'BKASH' && (globalSettings?.isBkashEnabled ?? true)) ||
+                    (m.type === 'NAGAD' && (globalSettings?.isNagadEnabled ?? true)) ||
+                    (m.type === 'USDT' && (globalSettings?.isUsdtEnabled ?? true));
+                  
+                  if (!isEnabled) {
+                    return (
+                      <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-center gap-3 mt-1.5 animate-in fade-in zoom-in-95 duration-300">
+                        <ShieldAlert className="size-4 text-rose-600 shrink-0" />
+                        <p className="text-[10px] font-bold text-rose-700 leading-tight">
+                          Admin Priority: This payout channel is currently undergoing maintenance. Please select an alternative method or contact support.
+                        </p>
+                      </div>
+                    );
+                  }
+                  return null;
+                })()}
               </div>
+
+              {!hasPIN && (
+                <div className="p-4 bg-primary/5 border border-primary/20 rounded-2xl flex flex-col gap-3">
+                  <div className="flex items-start gap-3">
+                    <div className="size-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                      <ShieldAlert className="size-4 text-primary" />
+                    </div>
+                    <div className="space-y-0.5">
+                      <p className="text-xs font-black uppercase tracking-tight">Withdrawal PIN Required</p>
+                      <p className="text-[10px] text-muted-foreground font-medium leading-relaxed">
+                        For your security, you must establish a 4-digit authorization PIN before requesting your first withdrawal.
+                      </p>
+                    </div>
+                  </div>
+                  <Link href="/merchant/profile?tab=security">
+                    <Button variant="outline" size="sm" className="w-full text-[10px] font-black h-8 border-primary/30 hover:bg-primary/10 text-primary">
+                      SETUP WITHDRAWAL PIN NOW
+                    </Button>
+                  </Link>
+                </div>
+              )}
 
               <div className="space-y-2 pb-2">
                 <Label htmlFor="wd-notes" className="font-bold">Notes <span className="text-muted-foreground font-normal">(Optional)</span></Label>

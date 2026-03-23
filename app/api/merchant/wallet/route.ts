@@ -54,6 +54,9 @@ export async function GET() {
                 pendingEarnings += (order.totalAmount + order.expectedProfit);
             }
         });
+        
+        // Include referral earnings in total earnings
+        totalEarnings += referralEarningsAmount;
 
         // 2. Calculate Withdrawal Stats
         let lifetimeWithdrawn = 0;

@@ -24,6 +24,7 @@ export default function AdminDashboardPage() {
   })
   const [chartData, setChartData] = React.useState([])
   const [recentOrders, setRecentOrders] = React.useState([])
+  const [merchantStats, setMerchantStats] = React.useState<any[]>([])
 
   React.useEffect(() => {
     const fetchDashboardData = async () => {
@@ -37,11 +38,13 @@ export default function AdminDashboardPage() {
           const data = await statsRes.json()
           setStats(data.stats)
           setChartData(data.chartData)
+          setMerchantStats(data.merchantStats || [])
         }
 
         if (ordersRes.ok) {
-          const orders = await ordersRes.json()
-          setRecentOrders(orders.slice(0, 8)) // Get a slightly deeper list for the bento box
+          const response = await ordersRes.json()
+          const ordersArray = Array.isArray(response) ? response : (response.data || [])
+          setRecentOrders(ordersArray.slice(0, 8)) // Get a slightly deeper list for the bento box
         }
       } catch (error) {
         console.error("Dashboard mount error:", error)
@@ -83,8 +86,6 @@ export default function AdminDashboardPage() {
           </Link>
         </div>
       </div>
-
-      {/* Premium Bento Stats Grid */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title="Total Lifetime Revenue"
@@ -178,8 +179,8 @@ export default function AdminDashboardPage() {
 
         {/* Live Order Stream */}
         <Card className="lg:col-span-1 border-border/60 shadow-md flex flex-col">
-          <CardHeader className="flex-row items-center justify-between pb-3">
-            <CardTitle className="text-base flex items-center gap-2">
+          <CardHeader className="flex-row items-center justify-between pb-3 bg-muted/10 border-b border-border/40">
+            <CardTitle className="text-base flex items-center gap-2 font-black italic uppercase">
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
@@ -187,22 +188,22 @@ export default function AdminDashboardPage() {
               Live Order Stream
             </CardTitle>
           </CardHeader>
-          <CardContent className="flex-1 overflow-auto flex flex-col gap-3">
+          <CardContent className="flex-1 overflow-auto flex flex-col gap-3 py-4">
             {recentOrders.length > 0 ? (
               recentOrders.map((order: any) => (
                 <div key={order.id} className="p-3 rounded-xl border border-border/60 bg-muted/10 hover:bg-muted/30 transition-colors flex items-center justify-between group">
                   <div className="flex items-center gap-3">
-                    <div className="p-2 bg-primary/10 rounded-full text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                    <div className="p-2 bg-primary/10 rounded-full text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors transition-all duration-300">
                       <ShoppingCart className="size-4" />
                     </div>
                     <div>
                       <p className="font-semibold text-sm line-clamp-1">{order.productName}</p>
-                      <p className="text-xs text-muted-foreground">{order.merchant?.name || 'Unclaimed'}</p>
+                      <p className="text-[10px] text-muted-foreground uppercase font-black">{order.merchant?.name || 'Unclaimed'}</p>
                     </div>
                   </div>
                   <div className="text-right">
                     <p className="font-bold text-sm text-foreground">{formatCurrency(order.totalAmount)}</p>
-                    <p className="text-[10px] font-mono text-muted-foreground uppercase">{order.status}</p>
+                    <p className="text-[9px] font-black text-muted-foreground uppercase">{order.status}</p>
                   </div>
                 </div>
               ))
@@ -220,24 +221,81 @@ export default function AdminDashboardPage() {
         </Card>
       </div>
 
-      {/* Expanded Table Block */}
-      <Card className="border-border/60 shadow-md">
-        <CardHeader className="flex-row items-center justify-between border-b border-border/40 bg-muted/20 pb-4 mb-4">
-          <div>
-            <CardTitle className="text-lg">Recent Order Audit</CardTitle>
-            <CardDescription>Detailed tabular view of latest platform transactions</CardDescription>
-          </div>
-          <Link href="/admin/orders">
-            <Button variant="outline" size="sm" className="gap-1.5 text-muted-foreground bg-background">
-              Open Directory
-              <ArrowRight className="size-3.5" />
-            </Button>
-          </Link>
-        </CardHeader>
-        <CardContent>
-          <RecentOrdersTable orders={recentOrders.slice(0, 5)} />
-        </CardContent>
-      </Card>
+      <div className="grid lg:grid-cols-2 gap-6">
+        {/* Merchant Fulfillment & Queue Matrix */}
+        <Card className="border-border/60 shadow-md overflow-hidden flex flex-col">
+          <CardHeader className="border-b border-border/40 bg-indigo-50/50 pb-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Users className="size-5 text-indigo-600" />
+                  Merchant Fulfillment Hub
+                </CardTitle>
+                <CardDescription>Track claims and active targeted queues per merchant</CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="p-0 flex-1 overflow-auto">
+            {merchantStats.length > 0 ? (
+              <div className="divide-y border-t border-border/40">
+                {merchantStats.map((m) => (
+                  <div key={m.id} className="flex items-center justify-between p-4 hover:bg-muted/30 transition-colors">
+                    <div className="flex items-center gap-3">
+                      <div className="size-10 rounded-xl bg-indigo-100 flex items-center justify-center text-indigo-700 font-black">
+                        {m.name.slice(0, 2).toUpperCase()}
+                      </div>
+                      <div>
+                        <p className="font-black text-sm tracking-tight">{m.name}</p>
+                        <p className="text-[10px] text-muted-foreground font-medium">{m.email}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <div className="text-center px-4 border-r border-border/60 last:border-none">
+                        <p className="text-[10px] text-muted-foreground uppercase font-black mb-1">Fulfillment</p>
+                        <div className="flex items-center gap-1.5 justify-center">
+                           <span className="size-1.5 rounded-full bg-emerald-500"></span>
+                           <span className="font-black text-sm">{m.completedCount}</span>
+                        </div>
+                      </div>
+                      <div className="text-center px-4">
+                        <p className="text-[10px] text-muted-foreground uppercase font-black mb-1">Targeted Queue</p>
+                        <div className="flex items-center gap-1.5 justify-center">
+                           <span className={`size-1.5 rounded-full ${m.pendingCount > 0 ? 'bg-indigo-500 animate-pulse' : 'bg-slate-300'}`}></span>
+                           <span className="font-black text-sm">{m.pendingCount}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="p-12 text-center text-muted-foreground italic">No merchant performance data available</div>
+            )}
+            <Link href="/admin/merchants" className="block p-4 bg-muted/20 border-t hover:bg-muted/40 transition-colors text-center text-xs font-bold text-indigo-600 uppercase tracking-widest">
+              Review Full Merchant Directory
+            </Link>
+          </CardContent>
+        </Card>
+
+        {/* Recent Order Audit Table */}
+        <Card className="border-border/60 shadow-md">
+          <CardHeader className="flex-row items-center justify-between border-b border-border/40 bg-muted/20 pb-4 mb-4">
+            <div>
+              <CardTitle className="text-lg">Recent Order Audit</CardTitle>
+              <CardDescription>Detailed tabular view of latest transactions</CardDescription>
+            </div>
+            <Link href="/admin/orders">
+              <Button variant="outline" size="sm" className="gap-1.5 text-muted-foreground bg-background">
+                Open Directory
+                <ArrowRight className="size-3.5" />
+              </Button>
+            </Link>
+          </CardHeader>
+          <CardContent>
+            <RecentOrdersTable orders={recentOrders.slice(0, 5)} />
+          </CardContent>
+        </Card>
+      </div>
     </div>
   )
 }

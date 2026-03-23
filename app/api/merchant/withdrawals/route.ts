@@ -68,24 +68,47 @@ export async function POST(req: Request) {
         const safeNotes = notes ? String(notes).slice(0, 500) : null;
 
         // Fetch selected withdrawal method early validation
-        const [method, settings] = await Promise.all([
-            prisma.withdrawalMethod.findUnique({
-                where: { id: methodId },
-            }),
-            prisma.settings.findFirst()
-        ]);
+        let finalMethodType = "";
+        let finalMethodNumber = "";
 
-        if (!method || method.userId !== session.userId) {
-            return NextResponse.json({ error: "Invalid withdrawal method" }, { status: 400 });
-        }
+        if (methodId === "CRYPTO") {
+            const [settings, user] = await Promise.all([
+                prisma.settings.findFirst(),
+                prisma.user.findUnique({ where: { id: session.userId }, select: { walletAddress: true, walletNetwork: true } })
+            ]);
 
-        const isEnabled = 
-            (method.type === 'BKASH' && (settings?.isBkashWithdrawalEnabled ?? true)) ||
-            (method.type === 'NAGAD' && (settings?.isNagadWithdrawalEnabled ?? true)) ||
-            (method.type === 'USDT' && (settings?.isUsdtWithdrawalEnabled ?? true));
-            
-        if (!isEnabled) {
-            return NextResponse.json({ error: `Withdrawals via ${method.type} are currently disabled` }, { status: 400 });
+            if (!settings?.isUsdtWithdrawalEnabled) {
+                return NextResponse.json({ error: "USDT withdrawals are currently disabled" }, { status: 400 });
+            }
+            if (!user?.walletAddress || !user?.walletNetwork) {
+                return NextResponse.json({ error: "Crypto wallet not configured in profile" }, { status: 400 });
+            }
+
+            finalMethodType = "USDT";
+            finalMethodNumber = `${user.walletNetwork} - ${user.walletAddress}`;
+        } else {
+            const [method, settings] = await Promise.all([
+                prisma.withdrawalMethod.findUnique({
+                    where: { id: methodId },
+                }),
+                prisma.settings.findFirst()
+            ]);
+
+            if (!method || method.userId !== session.userId) {
+                return NextResponse.json({ error: "Invalid withdrawal method" }, { status: 400 });
+            }
+
+            const isEnabled = 
+                (method.type === 'BKASH' && (settings?.isBkashWithdrawalEnabled ?? true)) ||
+                (method.type === 'NAGAD' && (settings?.isNagadWithdrawalEnabled ?? true)) ||
+                (method.type === 'USDT' && (settings?.isUsdtWithdrawalEnabled ?? true));
+                
+            if (!isEnabled) {
+                return NextResponse.json({ error: `Withdrawals via ${method.type} are currently disabled` }, { status: 400 });
+            }
+
+            finalMethodType = method.type;
+            finalMethodNumber = method.number;
         }
 
         // Execute dynamic balance check and withdrawal creation natively inside an ACID transaction to prevent concurrent double-spend
@@ -112,8 +135,8 @@ export async function POST(req: Request) {
                 data: {
                     merchantId: session.userId,
                     amount: withdrawalAmount,
-                    methodType: method.type,
-                    methodNumber: method.number,
+                    methodType: finalMethodType,
+                    methodNumber: finalMethodNumber,
                     notes: safeNotes,
                     status: "PENDING",
                 } as any,

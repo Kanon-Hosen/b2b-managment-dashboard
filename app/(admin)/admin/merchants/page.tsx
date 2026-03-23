@@ -103,7 +103,7 @@ export default function AdminMerchantsPage() {
         setTotalPages(result.meta.totalPages)
         setStats({
           total: result.stats.total,
-          waiting: result.stats.registered,
+          waiting: result.stats.waiting,
           registered: result.stats.registered,
           manual: result.stats.manual,
           blocked: result.stats.blocked,
@@ -290,11 +290,12 @@ export default function AdminMerchantsPage() {
         </Dialog>
       </PageHeader>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6">
         <StatCard title="Total Merchants" value={stats.total.toString()} icon="Store" />
-        <StatCard title="Active Merchants" value={(stats.total - stats.blocked).toString()} icon="UserCheck" />
+        <StatCard title="Active Merchants" value={(stats.total - stats.blocked - stats.waiting).toString()} icon="UserCheck" />
+        <StatCard title="Unapproved" value={stats.waiting.toString()} icon="Clock" variant="default" />
         <StatCard title="KYC Pending" value={stats.kycPending.toString()} icon="ShieldCheck" variant="warning" />
-        <StatCard title="Blocked Accounts" value={stats.blocked.toString()} icon="Ban" variant="danger" />
+        <StatCard title="Blocked" value={stats.blocked.toString()} icon="Ban" variant="danger" />
       </div>
 
       <Card className="border-border/60 shadow-sm overflow-hidden">
@@ -304,6 +305,15 @@ export default function AdminMerchantsPage() {
               searchPlaceholder="Search merchants..."
               searchValue={search}
               onSearchChange={setSearch}
+              filterLabel="Status"
+              filterValue={statusFilter}
+              onFilterChange={setStatusFilter}
+              filterOptions={[
+                { label: "All Statuses", value: "all" },
+                { label: "Active", value: "ACTIVE" },
+                { label: "Unapproved (Inactive)", value: "INACTIVE" },
+                { label: "Blocked", value: "BLOCKED" }
+              ]}
             />
           </div>
 

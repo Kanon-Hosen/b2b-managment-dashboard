@@ -41,6 +41,17 @@ export async function GET() {
                 withdrawals: {
                     where: { status: { not: "REJECTED" } },
                     select: { amount: true }
+                },
+                referrals: {
+                    select: {
+                        id: true,
+                        name: true,
+                        email: true,
+                        kycStatus: true,
+                        generatedCommission: true,
+                        createdAt: true
+                    },
+                    orderBy: { createdAt: "desc" }
                 }
             } as any,
         });

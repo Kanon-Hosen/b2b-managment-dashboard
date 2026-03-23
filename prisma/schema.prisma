@@ -70,6 +70,7 @@ model User {
   referrals         User[]             @relation("Referrals")
   referralEarnings  Float              @default(0.0)
   referralCommissionRate Float? // Custom rate for this merchant
+  generatedCommission Float            @default(0.0)
   isManual          Boolean            @default(false)
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt

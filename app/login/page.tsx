@@ -60,7 +60,7 @@ export default function LoginPage() {
       name: "",
       email: "",
       password: "",
-      referralCode: undefined,
+      referralCode: "",
     },
   })
 
