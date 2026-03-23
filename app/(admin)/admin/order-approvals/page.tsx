@@ -9,6 +9,7 @@ import {
     formatCurrency,
     formatDate,
 } from "@/components/shared/data-table-toolbar"
+import { PaginationControls } from "@/components/shared/pagination-controls"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -48,25 +49,45 @@ import {
 export default function OrderApprovalsPage() {
     const [orders, setOrders] = React.useState<Order[]>([])
     const [search, setSearch] = React.useState("")
+    const [debouncedSearch, setDebouncedSearch] = React.useState("")
+    const [page, setPage] = React.useState(1)
+    const [totalPages, setTotalPages] = React.useState(1)
+    const [totalOrders, setTotalOrders] = React.useState(0)
     const [loading, setLoading] = React.useState(true)
     const [selectedOrder, setSelectedOrder] = React.useState<Order | null>(null)
     const [activeTab, setActiveTab] = React.useState("pending")
     const [exchangeRate, setExchangeRate] = React.useState<number>(120)
 
-    const fetchOrders = async () => {
+    React.useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedSearch(search)
+            setPage(1)
+        }, 400)
+        return () => clearTimeout(timer)
+    }, [search])
+
+    const fetchOrders = React.useCallback(async () => {
         try {
             setLoading(true)
-            const res = await fetch("/api/admin/orders")
+            const query = new URLSearchParams({
+                page: page.toString(),
+                limit: "10",
+                search: debouncedSearch,
+                ...(activeTab === "pending" ? { requireApproval: "true" } : { requireHistory: "true" })
+            })
+            const res = await fetch(`/api/admin/orders?${query}`)
             if (res.ok) {
                 const data = await res.json()
-                setOrders(data)
+                setOrders(data.data || [])
+                setTotalPages(data.meta?.totalPages || 1)
+                setTotalOrders(data.meta?.total || 0)
             }
         } catch (error) {
             console.error("Failed to fetch pending orders:", error)
         } finally {
             setLoading(false)
         }
-    }
+    }, [page, debouncedSearch, activeTab])
 
     const fetchSettings = async () => {
         try {
@@ -84,39 +105,16 @@ export default function OrderApprovalsPage() {
 
     React.useEffect(() => {
         fetchOrders()
+    }, [fetchOrders])
+
+    React.useEffect(() => {
         fetchSettings()
     }, [])
 
-    // Identify orders that need approval. These are ACTIVE orders with a paymentMethod and txId/adminPaymentDetails
-    const pendingApprovals = React.useMemo(() => {
-        return (orders || []).filter((order) => {
-            // Typically, an active order with a payment payload is waiting for approval to become COMPLETED
-            // Or we just show all ACTIVE orders with txId for the admin to review
-            const isPending = order.status === "ACTIVE" && (order.txId || (order as any).adminPaymentDetails)
-
-            const matchesSearch =
-                order.id.toLowerCase().includes(search.toLowerCase()) ||
-                ((order as any).merchant?.name || "").toLowerCase().includes(search.toLowerCase()) ||
-                order.productName.toLowerCase().includes(search.toLowerCase())
-
-            return isPending && matchesSearch
-        })
-    }, [orders, search])
-
-    const historyApprovals = React.useMemo(() => {
-        return (orders || []).filter((order) => {
-            const isHistory = (order.status === "COMPLETED" || order.status === "REJECTED") && (order.txId || (order as any).adminPaymentDetails)
-
-            const matchesSearch =
-                order.id.toLowerCase().includes(search.toLowerCase()) ||
-                ((order as any).merchant?.name || "").toLowerCase().includes(search.toLowerCase()) ||
-                order.productName.toLowerCase().includes(search.toLowerCase())
-
-            return isHistory && matchesSearch
-        })
-    }, [orders, search])
-
-    const currentOrders = activeTab === "pending" ? pendingApprovals : historyApprovals;
+    const handleTabChange = (val: string) => {
+        setActiveTab(val)
+        setPage(1)
+    }
 
     const handleAction = async (id: string, newStatus: OrderStatus) => {
         try {
@@ -146,13 +144,10 @@ export default function OrderApprovalsPage() {
     return (
         <div className="space-y-6">
             <PageHeader title="Order Approvals" description="Review and approve merchant orders">
-                <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20 hover:bg-primary/20 transition-colors">
-                    {pendingApprovals.length} Pending
-                </Badge>
             </PageHeader>
 
             <Card className="border-border/60 shadow-sm overflow-hidden">
-                <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+                <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
                     <div className="flex items-center justify-between border-b px-6 py-2 bg-muted/30">
                         <TabsList className="bg-transparent gap-4 h-10 p-0">
                             <TabsTrigger
@@ -160,18 +155,22 @@ export default function OrderApprovalsPage() {
                                 className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none h-10 px-2 flex gap-2"
                             >
                                 Pending Approvals
-                                <Badge variant="secondary" className="h-4.5 px-1.5 text-[10px] bg-primary/10 text-primary border-primary/20">
-                                    {pendingApprovals.length}
-                                </Badge>
+                                {activeTab === "pending" && (
+                                    <Badge variant="secondary" className="h-4.5 px-1.5 text-[10px] bg-primary/10 text-primary border-primary/20">
+                                        {totalOrders}
+                                    </Badge>
+                                )}
                             </TabsTrigger>
                             <TabsTrigger
                                 value="history"
                                 className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none h-10 px-2 flex gap-2"
                             >
                                 History
-                                <Badge variant="secondary" className="h-4.5 px-1.5 text-[10px] bg-muted-foreground/10 text-muted-foreground border-border/40">
-                                    {historyApprovals.length}
-                                </Badge>
+                                {activeTab === "history" && (
+                                    <Badge variant="secondary" className="h-4.5 px-1.5 text-[10px] bg-muted-foreground/10 text-muted-foreground border-border/40">
+                                        {totalOrders}
+                                    </Badge>
+                                )}
                             </TabsTrigger>
                         </TabsList>
                     </div>
@@ -203,8 +202,8 @@ export default function OrderApprovalsPage() {
                                                 <span className="animate-pulse">Loading approvals...</span>
                                             </TableCell>
                                         </TableRow>
-                                    ) : currentOrders.length > 0 ? (
-                                        currentOrders.map((order) => (
+                                    ) : orders.length > 0 ? (
+                                        orders.map((order) => (
                                             <TableRow key={order.id} className="hover:bg-muted/20 border-border/60 transition-colors">
                                                 <TableCell className="align-middle">
                                                     <span className="text-[10px] text-muted-foreground block leading-none mb-1 uppercase tracking-tighter">
@@ -307,6 +306,14 @@ export default function OrderApprovalsPage() {
                                 </TableBody>
                             </Table>
                         </div>
+
+                        {!loading && totalPages > 1 && (
+                            <PaginationControls
+                                currentPage={page}
+                                totalPages={totalPages}
+                                onPageChange={setPage}
+                            />
+                        )}
                     </CardContent>
                 </Tabs>
             </Card>

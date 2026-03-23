@@ -11,6 +11,7 @@ import {
   formatCurrency,
   formatDate,
 } from "@/components/shared/data-table-toolbar"
+import { PaginationControls } from "@/components/shared/pagination-controls"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -80,7 +81,13 @@ import {
 export default function AdminOrdersPage() {
   const [orders, setOrders] = React.useState<Order[]>([])
   const [search, setSearch] = React.useState("")
+  const [debouncedSearch, setDebouncedSearch] = React.useState("")
   const [statusFilter, setStatusFilter] = React.useState("all")
+  const [page, setPage] = React.useState(1)
+  const [totalPages, setTotalPages] = React.useState(1)
+  const [totalOrders, setTotalOrders] = React.useState(0)
+  const [isLoading, setIsLoading] = React.useState(true)
+  
   const [selectedOrder, setSelectedOrder] = React.useState<Order | null>(null)
   const [editingOrder, setEditingOrder] = React.useState<Order | null>(null)
   const router = useRouter()
@@ -90,50 +97,58 @@ export default function AdminOrdersPage() {
 
   const today = new Date().toISOString().split("T")[0]
 
-  const fetchOrders = async () => {
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search)
+      setPage(1)
+    }, 400)
+    return () => clearTimeout(timer)
+  }, [search])
+
+  const fetchOrders = React.useCallback(async () => {
+    setIsLoading(true)
     try {
-      const res = await fetch("/api/admin/orders")
+      const query = new URLSearchParams({
+        page: page.toString(),
+        limit: "10",
+        search: debouncedSearch,
+        status: statusFilter,
+        tab: activeTab
+      })
+      const res = await fetch(`/api/admin/orders?${query}`)
       if (res.ok) {
         const data = await res.json()
-        setOrders(data)
+        setOrders(data.data || [])
+        setTotalPages(data.meta?.totalPages || 1)
+        setTotalOrders(data.meta?.total || 0)
       }
     } catch (error) {
       console.error("Failed to fetch orders:", error)
+    } finally {
+      setIsLoading(false)
     }
-  }
+  }, [page, debouncedSearch, statusFilter, activeTab])
 
   React.useEffect(() => {
     fetchOrders()
-  }, [])
+  }, [fetchOrders])
 
-  // Re-fetch when dialogs close (assuming they might have changed data)
+  // Re-fetch when dialogs close
   React.useEffect(() => {
     if (!isCreateOpen && !editingOrder) {
       fetchOrders()
     }
-  }, [isCreateOpen, editingOrder])
+  }, [isCreateOpen, editingOrder, fetchOrders])
 
-  const filteredOrders = React.useMemo(() => {
-    return (orders || []).filter((order) => {
-      let displayedName = "Global / Unassigned"
-      if ((order as any).merchant?.name) {
-        displayedName = (order as any).merchant.name
-      } else if (order.allowedMerchants && order.allowedMerchants.length > 0) {
-        displayedName = "Targeted Merchants"
-      }
+  const handleStatusChange = (val: string) => {
+    setStatusFilter(val)
+    setPage(1)
+  }
 
-      const matchesSearch =
-        order.id.toLowerCase().includes(search.toLowerCase()) ||
-        displayedName.toLowerCase().includes(search.toLowerCase()) ||
-        order.productName.toLowerCase().includes(search.toLowerCase())
-      const matchesFilter = statusFilter === "all" || order.status === statusFilter
-
-      const isToday = order.createdAt.startsWith(today)
-      const matchesTab = activeTab === "all" || (activeTab === "today" && isToday)
-
-      return matchesSearch && matchesFilter && matchesTab
-    })
-  }, [orders, search, statusFilter, activeTab, today])
+  const handleTabChange = (val: string) => {
+    setActiveTab(val)
+    setPage(1)
+  }
 
   const updateStatus = async (id: string, newStatus: string) => {
     try {
@@ -212,7 +227,7 @@ export default function AdminOrdersPage() {
       </PageHeader>
 
       <Card className="border-border/60 shadow-sm overflow-hidden">
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
           <div className="flex items-center justify-between border-b px-6 py-2 bg-muted/30">
             <TabsList className="bg-transparent gap-4 h-10 p-0">
               <TabsTrigger
@@ -226,14 +241,11 @@ export default function AdminOrdersPage() {
                 className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none h-10 px-2 flex gap-2"
               >
                 Today
-                <Badge variant="secondary" className="h-4.5 px-1.5 text-[10px] bg-primary/10 text-primary border-primary/20">
-                  {orders.filter(o => o.createdAt.startsWith(today)).length}
-                </Badge>
               </TabsTrigger>
             </TabsList>
             <div className="flex items-center gap-2">
               <span className="text-xs text-muted-foreground hidden sm:inline-block">
-                Showing {filteredOrders.length} {activeTab === "today" ? "of today's" : ""} orders
+                Showing {orders.length} of {totalOrders} orders
               </span>
             </div>
           </div>
@@ -245,7 +257,7 @@ export default function AdminOrdersPage() {
                 searchValue={search}
                 onSearchChange={setSearch}
                 filterValue={statusFilter}
-                onFilterChange={setStatusFilter}
+                onFilterChange={handleStatusChange}
                 filterOptions={filterOptions}
               />
 
@@ -267,8 +279,14 @@ export default function AdminOrdersPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {filteredOrders.length > 0 ? (
-                      filteredOrders.map((order) => (
+                    {isLoading ? (
+                      <TableRow>
+                        <TableCell colSpan={6} className="h-24 text-center">
+                          Loading orders...
+                        </TableCell>
+                      </TableRow>
+                    ) : orders.length > 0 ? (
+                      orders.map((order) => (
                         <TableRow key={order.id} className="hover:bg-muted/20 border-border/60 transition-colors">
                           <TableCell className="font-medium align-middle">
                             <span className="text-[10px] text-muted-foreground block leading-none mb-1 uppercase tracking-tighter">
@@ -343,6 +361,14 @@ export default function AdminOrdersPage() {
                   </TableBody>
                 </Table>
               </div>
+
+              {!isLoading && totalPages > 1 && (
+                <PaginationControls
+                  currentPage={page}
+                  totalPages={totalPages}
+                  onPageChange={setPage}
+                />
+              )}
             </div>
           </CardContent>
         </Tabs>

@@ -24,6 +24,12 @@ export async function GET() {
             }
         });
 
+        const user = await (prisma.user.findUnique as any)({
+            where: { id: merchantId },
+            select: { referralEarnings: true }
+        });
+        const referralEarningsAmount = (user as any)?.referralEarnings || 0;
+
         // Fetch all withdrawals for this merchant
         const withdrawals = await prisma.withdrawal.findMany({
             where: { merchantId },
@@ -63,8 +69,8 @@ export async function GET() {
         });
 
         // 3. Final Current Balance Calculation
-        // Balance = (All Approved Investment + Profit) - (All Successful + Pending Withdrawals)
-        const currentBalance = totalInvestAndProfit - lifetimeWithdrawn - pendingWithdrawalDeduction;
+        // Balance = (All Approved Investment + Profit + Referral Earnings) - (All Successful + Pending Withdrawals)
+        const currentBalance = totalInvestAndProfit + referralEarningsAmount - lifetimeWithdrawn - pendingWithdrawalDeduction;
 
         // 4. Construct unified transaction history
         const transactionHistory: any[] = [];
@@ -101,6 +107,17 @@ export async function GET() {
                 status: withdrawal.status
             });
         });
+
+        if (referralEarningsAmount > 0) {
+            transactionHistory.push({
+                id: "referral-bonus",
+                type: "earned",
+                amount: referralEarningsAmount,
+                desc: "Referral Program Commissions",
+                date: new Date().toISOString(), // Or use a meaningful date if we track individual commissions
+                status: "COMPLETED"
+            });
+        }
 
         // Sort unified history by date descending
         transactionHistory.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());

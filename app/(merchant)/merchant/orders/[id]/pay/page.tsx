@@ -109,7 +109,14 @@ export default function MerchantPaymentPage() {
                     toast.error("Order not found or access denied")
                     router.push("/merchant/new-orders")
                 }
-                if (settingsRes.ok) setSettings(await settingsRes.json())
+                if (settingsRes.ok) {
+                    const data = await settingsRes.json();
+                    setSettings(data);
+                    
+                    if (data.isBkashEnabled !== false) setPaymentMethod("bkash");
+                    else if (data.isNagadEnabled !== false) setPaymentMethod("nagad");
+                    else if (data.isUsdtEnabled !== false) setPaymentMethod("crypto");
+                }
             } catch (error) {
                 console.error("Failed to fetch payment data:", error)
             } finally {
@@ -293,6 +300,10 @@ export default function MerchantPaymentPage() {
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pl-0 sm:pl-11">
                         {(Object.keys(METHOD_CONFIG) as PayMethod[]).map((method) => {
+                            if (method === "bkash" && settings?.isBkashEnabled === false) return null;
+                            if (method === "nagad" && settings?.isNagadEnabled === false) return null;
+                            if (method === "crypto" && settings?.isUsdtEnabled === false) return null;
+
                             const m = METHOD_CONFIG[method]
                             const active = paymentMethod === method
                             return (

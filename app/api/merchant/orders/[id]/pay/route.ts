@@ -22,6 +22,26 @@ export async function POST(
             return NextResponse.json({ error: "Transaction ID and Payment Method are required" }, { status: 400 });
         }
 
+        const user = await prisma.user.findUnique({
+            where: { id: session.userId },
+            select: { kycStatus: true }
+        });
+
+        if (user?.kycStatus !== "APPROVED") {
+            return NextResponse.json({ error: "Identity verification (KYC) is required to perform this action" }, { status: 403 });
+        }
+
+        const settings = await prisma.settings.findFirst();
+        
+        const isEnabled = 
+            (paymentMethod === 'bkash' && (settings?.isBkashEnabled ?? true)) ||
+            (paymentMethod === 'nagad' && (settings?.isNagadEnabled ?? true)) ||
+            (paymentMethod === 'crypto' && (settings?.isUsdtEnabled ?? true));
+            
+        if (!isEnabled) {
+            return NextResponse.json({ error: `Payment via ${paymentMethod} is currently disabled` }, { status: 400 });
+        }
+
         const updatedOrder = await prisma.$transaction(async (tx) => {
             const currentOrder = await tx.order.findUnique({
                 where: { id },

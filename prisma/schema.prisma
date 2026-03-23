@@ -43,11 +43,18 @@ model Settings {
   updatedAt           DateTime          @updatedAt
   bkashNumber         String?
   nagadNumber         String?
+  isBkashEnabled      Boolean           @default(true)
+  isNagadEnabled      Boolean           @default(true)
+  isUsdtEnabled       Boolean           @default(true)
+  isBkashWithdrawalEnabled Boolean      @default(true)
+  isNagadWithdrawalEnabled Boolean      @default(true)
+  isUsdtWithdrawalEnabled  Boolean      @default(true)
   usdtToBdtRate       Float             @default(110.0)
   bkashType           NumberPaymentType @default(SEND_MONEY)
   nagadType           NumberPaymentType @default(SEND_MONEY)
   telegramUrl         String?
   whatsappUrl         String?
+  referralCommissionRate Float          @default(0.0)
 
   @@map("settings")
 }
@@ -57,7 +64,12 @@ model User {
   name              String
   email             String             @unique
   role              UserRole           @default(MERCHANT)
-  referralCode      String?
+  referralCode      String?            @unique
+  referredById      String?
+  referredBy        User?              @relation("Referrals", fields: [referredById], references: [id])
+  referrals         User[]             @relation("Referrals")
+  referralEarnings  Float              @default(0.0)
+  referralCommissionRate Float? // Custom rate for this merchant
   isManual          Boolean            @default(false)
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
@@ -70,9 +82,23 @@ model User {
   walletAddress     String?
   walletNetwork     String?
   walletQrUrl       String?
+  phone             String?
   balance           Float              @default(0.0)
   totalOrders       Int                @default(0)
   totalVolume       Float              @default(0.0)
+  
+  // KYC Fields
+  kycStatus         KycStatus          @default(NOT_SUBMITTED)
+  kycFullName       String?
+  kycType           KycType?
+  kycDocumentNumber String?
+  kycFrontImage     String?
+  kycBackImage      String?
+  kycSelfieImage    String?
+  kycSubmittedAt    DateTime?
+  kycNotes          String?
+  withdrawalPin     String?
+
   orders            Order[]
   refreshTokens     RefreshToken[]
   withdrawalMethods WithdrawalMethod[]
@@ -170,6 +196,19 @@ enum WithdrawalMethodType {
   BKASH
   NAGAD
   USDT
+}
+
+enum KycStatus {
+  NOT_SUBMITTED
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum KycType {
+  NID
+  PASSPORT
+  DRIVING_LICENSE
 }
 
 enum NumberPaymentType {

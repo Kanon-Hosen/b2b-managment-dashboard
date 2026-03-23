@@ -18,7 +18,7 @@ export async function GET() {
                 merchantId: null,
                 status: "ACTIVE" as any,
                 OR: [
-                    { allowedMerchants: { equals: [] } },
+                    { allowedMerchants: { isEmpty: true } },
                     { allowedMerchants: { has: session.userId } }
                 ],
             } as any,

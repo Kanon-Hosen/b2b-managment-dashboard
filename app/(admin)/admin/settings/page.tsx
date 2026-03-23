@@ -21,6 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { Switch } from "@/components/ui/switch"
 import { toast } from "sonner"
 import {
   Key,
@@ -53,7 +54,11 @@ import {
   Phone,
   MessageCircle,
   Share2,
-  Settings
+  Settings,
+  Bitcoin,
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  Save
 } from "lucide-react"
 
 // ─── static data ─────────────────────────────────────────────────────────────
@@ -79,6 +84,13 @@ export default function AdminSettingsPage() {
   const [nagadNumber, setNagadNumber] = React.useState("")
   const [nagadType, setNagadType] = React.useState("SEND_MONEY")
   const [usdtRate, setUsdtRate] = React.useState<string>("110")
+  const [isBkashEnabled, setIsBkashEnabled] = React.useState(true)
+  const [isNagadEnabled, setIsNagadEnabled] = React.useState(true)
+  const [isUsdtEnabled, setIsUsdtEnabled] = React.useState(true)
+  const [isBkashWithdrawalEnabled, setIsBkashWithdrawalEnabled] = React.useState(true)
+  const [isNagadWithdrawalEnabled, setIsNagadWithdrawalEnabled] = React.useState(true)
+  const [isUsdtWithdrawalEnabled, setIsUsdtWithdrawalEnabled] = React.useState(true)
+  const [referralCommissionRate, setReferralCommissionRate] = React.useState<string>("0")
   const [platformName, setPlatformName] = React.useState("Merchant Platform")
   const [minWithdrawalAmount, setMinWithdrawalAmount] = React.useState("10")
   const [telegramUrl, setTelegramUrl] = React.useState("")
@@ -101,11 +113,19 @@ export default function AdminSettingsPage() {
           if (data.bkashType) setBkashType(data.bkashType)
           if (data.nagadNumber) setNagadNumber(data.nagadNumber)
           if (data.nagadType) setNagadType(data.nagadType)
+          if (data.isBkashEnabled !== undefined) setIsBkashEnabled(data.isBkashEnabled)
+          if (data.isNagadEnabled !== undefined) setIsNagadEnabled(data.isNagadEnabled)
+          if (data.isUsdtEnabled !== undefined) setIsUsdtEnabled(data.isUsdtEnabled)
+          if (data.isBkashWithdrawalEnabled !== undefined) setIsBkashWithdrawalEnabled(data.isBkashWithdrawalEnabled)
+          if (data.isNagadWithdrawalEnabled !== undefined) setIsNagadWithdrawalEnabled(data.isNagadWithdrawalEnabled)
+          if (data.isUsdtWithdrawalEnabled !== undefined) setIsUsdtWithdrawalEnabled(data.isUsdtWithdrawalEnabled)
           if (data.usdtToBdtRate) setUsdtRate(data.usdtToBdtRate.toString())
+          if (data.referralCommissionRate !== undefined) setReferralCommissionRate(data.referralCommissionRate.toString())
           if (data.platformName) setPlatformName(data.platformName)
           if (data.minWithdrawalAmount) setMinWithdrawalAmount(data.minWithdrawalAmount.toString())
           if (data.telegramUrl) setTelegramUrl(data.telegramUrl)
           if (data.whatsappUrl) setWhatsappUrl(data.whatsappUrl)
+          if (data.adminQrCodeUrl) setQrPreview(data.adminQrCodeUrl)
         }
       } catch (error) {
         console.error("Failed to load settings:", error)
@@ -167,6 +187,15 @@ export default function AdminSettingsPage() {
   const strengthLabel = ["", "Weak", "Fair", "Good", "Strong"][strength]
   const strengthColor = ["", "bg-red-500", "bg-amber-500", "bg-blue-500", "bg-emerald-500"][strength]
 
+  if (isLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[50vh] gap-4">
+        <div className="size-10 rounded-full border-4 border-primary/20 border-t-primary animate-spin" />
+        <p className="text-sm font-medium text-muted-foreground animate-pulse">Loading Platform Settings...</p>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-8">
       {/* ── Page header ─────────────────────────────────────── */}
@@ -222,185 +251,97 @@ export default function AdminSettingsPage() {
 
         {/* ── PAYMENT TAB ───────────────────────────────────── */}
         <TabsContent value="payment" className="space-y-6 mt-0">
-          <Card className="border-border/60 overflow-hidden">
-            <div className="h-0.5 w-full bg-gradient-to-r from-primary via-violet-500 to-transparent" />
-            <CardHeader>
-              <div className="flex items-center gap-2">
-                <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-primary/10">
-                  <Wallet className="size-4 text-primary" />
+          
+          {/* Section 1: INCOMING PAYMENTS */}
+          <div className="rounded-xl border border-emerald-500/20 bg-emerald-50/50 dark:bg-emerald-950/10 p-4 mt-6 mb-4">
+            <h3 className="text-sm font-semibold text-emerald-700 dark:text-emerald-400 mb-1 flex items-center gap-2">
+              <ArrowDownToLine className="size-4" /> Merchant Deposits (Incoming)
+            </h3>
+            <p className="text-xs text-muted-foreground">Configure the wallets and mobile accounts where you receive order payments from merchants.</p>
+          </div>
+
+          <Card className="border-border/60 overflow-hidden shadow-sm">
+            <div className="h-0.5 w-full bg-gradient-to-r from-emerald-500 via-emerald-400 to-transparent" />
+            <CardHeader className="bg-muted/10 pb-4">
+              <div className="flex items-center gap-3">
+                <div className="flex flex-1 items-center gap-3">
+                  <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-500/10">
+                    <Bitcoin className="size-4 text-emerald-600 dark:text-emerald-400" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-base">Crypto Wallet Configuration</CardTitle>
+                    <CardDescription className="text-xs mt-0.5">Primary wallet to receive stablecoin payments</CardDescription>
+                  </div>
                 </div>
-                <div>
-                  <CardTitle className="text-base">Crypto Wallet Configuration</CardTitle>
-                  <CardDescription className="text-xs mt-0.5">
-                    Primary wallet to receive merchant payments
-                  </CardDescription>
+                <div className="flex items-center space-x-2 bg-background p-1.5 px-3 rounded-md border border-border/40 shadow-sm">
+                  <Switch id="usdt-enable" checked={isUsdtEnabled} onCheckedChange={setIsUsdtEnabled} />
+                  <Label htmlFor="usdt-enable" className="text-xs font-semibold cursor-pointer">Accept USDT</Label>
                 </div>
               </div>
             </CardHeader>
-            <CardContent className="space-y-6">
-              {/* Currency selector — full width */}
-              <div className="space-y-2">
-                <Label htmlFor="currency" className="flex items-center gap-1.5 text-sm font-medium">
-                  <Coins className="size-3.5 text-muted-foreground" />
-                  Network / Currency
-                </Label>
-                <Select value={currency} onValueChange={setCurrency}>
-                  <SelectTrigger id="currency" className="bg-background h-10">
-                    <SelectValue placeholder="Select currency" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {CRYPTO_OPTIONS.map((opt) => (
-                      <SelectItem key={opt.value} value={opt.value}>
-                        <span className="flex items-center gap-2">
-                          <span
-                            className="inline-flex items-center justify-center w-5 h-5 rounded-full text-xs font-bold text-white"
-                            style={{ backgroundColor: opt.color }}
-                          >
-                            {opt.icon}
+            <CardContent className="space-y-6 pt-6">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="currency" className="flex items-center gap-1.5 text-sm font-medium">
+                    <Coins className="size-3.5 text-muted-foreground" />
+                    Network / Currency
+                  </Label>
+                  <Select value={currency} onValueChange={setCurrency}>
+                    <SelectTrigger id="currency" className="bg-background h-10">
+                      <SelectValue placeholder="Select currency" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {CRYPTO_OPTIONS.map((opt) => (
+                        <SelectItem key={opt.value} value={opt.value}>
+                          <span className="flex items-center gap-2">
+                            <span className="inline-flex items-center justify-center w-5 h-5 rounded-full text-xs font-bold text-white" style={{ backgroundColor: opt.color }}>
+                              {opt.icon}
+                            </span>
+                            {opt.label}
                           </span>
-                          {opt.label}
-                        </span>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="usdtRate" className="flex items-center gap-1.5 text-sm font-medium">
+                    <TrendingUp className="size-3.5 text-muted-foreground" />
+                    Daily USDT to BDT Rate
+                  </Label>
+                  <div className="relative">
+                    <Input id="usdtRate" type="number" step="0.01" min="1" value={usdtRate} onChange={(e) => setUsdtRate(e.target.value)} className="bg-background h-10 pl-8" />
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground font-medium text-sm">৳</span>
+                  </div>
+                </div>
               </div>
 
-              {/* Wallet address */}
               <div className="space-y-2">
                 <Label htmlFor="adminWallet" className="flex items-center gap-1.5 text-sm font-medium">
                   <Globe className="size-3.5 text-muted-foreground" />
                   Wallet Address
-                  {selectedCrypto && (
-                    <Badge variant="secondary" className="ml-1 text-[10px] py-0 h-4">
-                      {selectedCrypto.label}
-                    </Badge>
-                  )}
                 </Label>
                 <div className="relative">
-                  <Input
-                    id="adminWallet"
-                    value={walletAddress}
-                    onChange={(e) => setWalletAddress(e.target.value)}
-                    type={showAddress ? "text" : "password"}
-                    className="bg-background font-mono text-sm pr-20 h-10"
-                  />
+                  <Input id="adminWallet" value={walletAddress} onChange={(e) => setWalletAddress(e.target.value)} type={showAddress ? "text" : "password"} className="bg-background font-mono text-sm pr-20 h-10" />
                   <div className="absolute right-1 top-1 flex gap-1">
-                    <Button
-                      type="button" variant="ghost" size="icon" className="h-8 w-8"
-                      onClick={() => setShowAddress(!showAddress)}
-                    >
-                      {showAddress
-                        ? <EyeOff className="size-3.5 text-muted-foreground" />
-                        : <Eye className="size-3.5 text-muted-foreground" />}
+                    <Button type="button" variant="ghost" size="icon" className="h-8 w-8" onClick={() => setShowAddress(!showAddress)}>
+                      {showAddress ? <EyeOff className="size-3.5 text-muted-foreground" /> : <Eye className="size-3.5 text-muted-foreground" />}
                     </Button>
-                    <Button
-                      type="button" variant="ghost" size="icon" className="h-8 w-8"
-                      onClick={handleCopy}
-                    >
-                      {copied
-                        ? <CheckCircle2 className="size-3.5 text-emerald-500" />
-                        : <Copy className="size-3.5 text-muted-foreground" />}
+                    <Button type="button" variant="ghost" size="icon" className="h-8 w-8" onClick={handleCopy}>
+                      {copied ? <CheckCircle2 className="size-3.5 text-emerald-500" /> : <Copy className="size-3.5 text-muted-foreground" />}
                     </Button>
                   </div>
                 </div>
-                <p className="text-xs text-muted-foreground flex items-center gap-1">
-                  <AlertCircle className="size-3" />
-                  This address receives all merchant payment settlements
-                </p>
               </div>
-
-              <Separator />
-
-              {/* Mobile Mobile Banking Numbers */}
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="bkashNumber" className="flex items-center gap-1.5 text-sm font-medium">
-                    <Phone className="size-3.5 text-muted-foreground" />
-                    bKash Number
-                  </Label>
-                  <div className="flex gap-2">
-                    <Input
-                      id="bkashNumber"
-                      value={bkashNumber}
-                      onChange={(e) => setBkashNumber(e.target.value)}
-                      placeholder="017XXXXXXXX"
-                      className="bg-background h-10 flex-1"
-                    />
-                    <Select value={bkashType} onValueChange={setBkashType}>
-                      <SelectTrigger className="w-[140px] h-10 bg-background">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="SEND_MONEY">Send Money</SelectItem>
-                        <SelectItem value="CASH_OUT">Cash Out</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="nagadNumber" className="flex items-center gap-1.5 text-sm font-medium">
-                    <Phone className="size-3.5 text-muted-foreground" />
-                    Nagad Number
-                  </Label>
-                  <div className="flex gap-2">
-                    <Input
-                      id="nagadNumber"
-                      value={nagadNumber}
-                      onChange={(e) => setNagadNumber(e.target.value)}
-                      placeholder="017XXXXXXXX"
-                      className="bg-background h-10 flex-1"
-                    />
-                    <Select value={nagadType} onValueChange={setNagadType}>
-                      <SelectTrigger className="w-[140px] h-10 bg-background">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="SEND_MONEY">Send Money</SelectItem>
-                        <SelectItem value="CASH_OUT">Cash Out</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-              </div>
-
-              {/* USDT/BDT Rate */}
-              <div className="space-y-2">
-                <Label htmlFor="usdtRate" className="flex items-center gap-1.5 text-sm font-medium">
-                  <TrendingUp className="size-3.5 text-muted-foreground" />
-                  Daily USDT to BDT Rate
-                </Label>
-                <div className="relative">
-                  <Input
-                    id="usdtRate"
-                    type="number"
-                    step="0.01"
-                    min="1"
-                    value={usdtRate}
-                    onChange={(e) => setUsdtRate(e.target.value)}
-                    className="bg-background h-10 pl-8"
-                  />
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground font-medium text-sm">৳</span>
-                </div>
-                <p className="text-xs text-muted-foreground flex items-center gap-1">
-                  <AlertCircle className="size-3" />
-                  This rate will be used for all crypto payments today.
-                </p>
-              </div>
-
-              <Separator />
-
-              {/* QR Code Upload */}
-              <div className="space-y-3">
+              
+              <div className="space-y-3 pt-2">
                 <Label className="flex items-center gap-1.5 text-sm font-medium">
                   <QrCode className="size-3.5 text-muted-foreground" />
                   Payment QR Code
                 </Label>
                 <div className="flex flex-col sm:flex-row gap-4">
-                  <label
-                    htmlFor="qrCode"
-                    className="flex-1 flex flex-col items-center justify-center border-2 border-dashed border-border/60 rounded-xl p-6 bg-muted/20 hover:bg-muted/40 hover:border-primary/40 transition-all cursor-pointer group"
-                  >
+                  <label htmlFor="qrCode" className="flex-1 flex flex-col items-center justify-center border-2 border-dashed border-border/60 rounded-xl p-6 bg-muted/20 hover:bg-muted/40 hover:border-primary/40 transition-all cursor-pointer group">
                     {qrPreview ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={qrPreview} alt="QR Preview" className="h-28 w-28 object-contain rounded-lg" />
@@ -415,15 +356,9 @@ export default function AdminSettingsPage() {
                     )}
                     <Input id="qrCode" type="file" className="hidden" accept="image/*" onChange={handleFileChange} />
                   </label>
-
                   <div className="flex-1 rounded-xl bg-muted/30 border border-border/40 p-4 space-y-3">
                     <p className="text-xs font-semibold text-foreground/80 uppercase tracking-wider">QR Guidelines</p>
-                    {[
-                      "Use a high-resolution image (≥ 300 × 300 px)",
-                      "The QR must link to your wallet address",
-                      "Displayed to merchants on payment screens",
-                      "Re-upload if you change your wallet address",
-                    ].map((tip) => (
+                    {["Use a high-resolution image (\u2265 300 \u00d7 300 px)", "The QR must link to your wallet address", "Displayed to merchants on payment screens", "Re-upload if you change your wallet address"].map((tip) => (
                       <div key={tip} className="flex items-start gap-2">
                         <CheckCircle2 className="size-3.5 text-emerald-500 mt-0.5 shrink-0" />
                         <p className="text-xs text-muted-foreground">{tip}</p>
@@ -432,56 +367,195 @@ export default function AdminSettingsPage() {
                   </div>
                 </div>
               </div>
+            </CardContent>
+          </Card>
 
-              <div className="flex justify-end gap-2 pt-2">
-                <Button variant="outline" size="sm" type="button" onClick={() => window.location.reload()}>
-                  <RefreshCw className="size-3.5 mr-1.5" />
-                  Reset
-                </Button>
-                <Button
-                  size="sm"
-                  disabled={isSaving}
-                  onClick={async () => {
-                    if (!currency) { toast.error("Please select a currency"); return }
-                    if (!usdtRate || isNaN(Number(usdtRate))) { toast.error("Please enter a valid rate"); return }
+          <Card className="border-border/60 overflow-hidden shadow-sm">
+            <div className="h-0.5 w-full bg-gradient-to-r from-blue-500 via-blue-400 to-transparent" />
+            <CardHeader className="bg-muted/10 pb-4">
+              <div className="flex items-center gap-2">
+                <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-blue-500/10">
+                  <Smartphone className="size-4 text-blue-600 dark:text-blue-400" />
+                </div>
+                <div>
+                  <CardTitle className="text-base">MFS Deposit Accounts</CardTitle>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="p-6">
+              <div className="grid gap-6 sm:grid-cols-2">
+                <div className="space-y-4 rounded-xl border border-border/40 bg-card p-4 shadow-sm relative">
+                  <div className="flex items-center gap-3 border-b border-border/40 pb-3">
+                     <div className="flex flex-1 items-center gap-2">
+                       <span className="flex items-center justify-center size-8 rounded-md bg-pink-500/10 text-pink-600 border border-pink-500/20">
+                          <Phone className="size-4" />
+                       </span>
+                       <Label className="font-semibold text-sm">bKash Pay-In</Label>
+                     </div>
+                     <div className="flex items-center space-x-2 bg-muted/50 p-1 px-2 rounded-md border border-border/40">
+                       <Switch id="bkash-enable" checked={isBkashEnabled} onCheckedChange={setIsBkashEnabled} />
+                       <Label htmlFor="bkash-enable" className="text-xs font-semibold cursor-pointer">Accept</Label>
+                     </div>
+                  </div>
+                  <div className="space-y-2 pt-1">
+                    <Label htmlFor="bkashNumber" className="text-xs text-muted-foreground">Admin Receiving Number</Label>
+                    <div className="flex gap-2">
+                      <Input id="bkashNumber" value={bkashNumber} onChange={(e) => setBkashNumber(e.target.value)} placeholder="017XXXXXXXX" className="bg-background h-10 flex-1 font-mono text-sm" />
+                      <Select value={bkashType} onValueChange={setBkashType}>
+                        <SelectTrigger className="w-[125px] h-10 bg-background text-xs">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="SEND_MONEY">Send Money</SelectItem>
+                          <SelectItem value="CASH_OUT">Cash Out</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </div>
 
-                    setIsSaving(true);
-                    try {
-                      const res = await fetch("/api/admin/settings", {
-                        method: "PATCH",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({
-                          platformName,
-                          minWithdrawalAmount: parseFloat(minWithdrawalAmount),
-                          adminWalletCurrency: currency,
-                          adminWalletAddress: walletAddress,
-                          bkashNumber,
-                          bkashType,
-                          nagadNumber,
-                          nagadType,
-                          usdtToBdtRate: parseFloat(usdtRate),
-                          telegramUrl,
-                          whatsappUrl
-                        })
-                      });
-
-                      if (res.ok) {
-                        toast.success("Payment settings saved successfully")
-                      } else {
-                        toast.error("Failed to save settings")
-                      }
-                    } catch (error) {
-                      toast.error("An error occurred")
-                    } finally {
-                      setIsSaving(false)
-                    }
-                  }}
-                >
-                  {isSaving ? "Saving..." : "Save Payment Settings"}
-                </Button>
+                <div className="space-y-4 rounded-xl border border-border/40 bg-card p-4 shadow-sm relative">
+                  <div className="flex items-center gap-3 border-b border-border/40 pb-3">
+                     <div className="flex flex-1 items-center gap-2">
+                       <span className="flex items-center justify-center size-8 rounded-md bg-orange-500/10 text-orange-600 border border-orange-500/20">
+                          <Phone className="size-4" />
+                       </span>
+                       <Label className="font-semibold text-sm">Nagad Pay-In</Label>
+                     </div>
+                     <div className="flex items-center space-x-2 bg-muted/50 p-1 px-2 rounded-md border border-border/40">
+                       <Switch id="nagad-enable" checked={isNagadEnabled} onCheckedChange={setIsNagadEnabled} />
+                       <Label htmlFor="nagad-enable" className="text-xs font-semibold cursor-pointer">Accept</Label>
+                     </div>
+                  </div>
+                  <div className="space-y-2 pt-1">
+                    <Label htmlFor="nagadNumber" className="text-xs text-muted-foreground">Admin Receiving Number</Label>
+                    <div className="flex gap-2">
+                      <Input id="nagadNumber" value={nagadNumber} onChange={(e) => setNagadNumber(e.target.value)} placeholder="017XXXXXXXX" className="bg-background h-10 flex-1 font-mono text-sm" />
+                      <Select value={nagadType} onValueChange={setNagadType}>
+                        <SelectTrigger className="w-[125px] h-10 bg-background text-xs">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="SEND_MONEY">Send Money</SelectItem>
+                          <SelectItem value="CASH_OUT">Cash Out</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </div>
               </div>
             </CardContent>
           </Card>
+
+          {/* Section 2: OUTGOING WITHDRAWALS */}
+          <div className="rounded-xl border border-rose-500/20 bg-rose-50/50 dark:bg-rose-950/10 p-4 mb-2 mt-10">
+            <h3 className="text-sm font-semibold text-rose-700 dark:text-rose-400 mb-1 flex items-center gap-2">
+               <ArrowUpFromLine className="size-4" /> Merchant Withdrawals (Outgoing)
+            </h3>
+            <p className="text-xs text-muted-foreground">Select which payment methods merchants are currently allowed to use to withdraw their earnings.</p>
+          </div>
+
+          <Card className="border-border/60 overflow-hidden shadow-sm">
+            <div className="h-0.5 w-full bg-gradient-to-r from-rose-500 via-rose-400 to-transparent" />
+            <CardContent className="p-6">
+               <div className="grid gap-6 sm:grid-cols-3">
+                  <div className="flex md:flex-row flex-col space-y-3 md:space-y-0 rounded-xl border border-border/40 bg-card p-4 shadow-sm relative transition-colors items-center justify-between">
+                    <Label className="flex items-center gap-2.5 font-semibold text-sm">
+                       <span className="flex items-center justify-center size-8 rounded-lg bg-emerald-500/10 text-emerald-600">
+                         <Bitcoin className="size-4" />
+                       </span>
+                       USDT Payouts
+                    </Label>
+                    <Switch id="usdt-withdraw-enable" checked={isUsdtWithdrawalEnabled} onCheckedChange={setIsUsdtWithdrawalEnabled} />
+                  </div>
+                  <div className="flex md:flex-row flex-col space-y-3 md:space-y-0 rounded-xl border border-border/40 bg-card p-4 shadow-sm relative transition-colors items-center justify-between">
+                    <Label className="flex items-center gap-2.5 font-semibold text-sm">
+                       <span className="flex items-center justify-center size-8 rounded-lg bg-pink-500/10 text-pink-600">
+                         <Phone className="size-4" />
+                       </span>
+                       bKash Payouts
+                    </Label>
+                    <Switch id="bkash-withdraw-enable" checked={isBkashWithdrawalEnabled} onCheckedChange={setIsBkashWithdrawalEnabled} />
+                  </div>
+                  <div className="flex md:flex-row flex-col space-y-3 md:space-y-0 rounded-xl border border-border/40 bg-card p-4 shadow-sm relative transition-colors items-center justify-between">
+                    <Label className="flex items-center gap-2.5 font-semibold text-sm">
+                       <span className="flex items-center justify-center size-8 rounded-lg bg-orange-500/10 text-orange-600">
+                         <Phone className="size-4" />
+                       </span>
+                       Nagad Payouts
+                    </Label>
+                    <Switch id="nagad-withdraw-enable" checked={isNagadWithdrawalEnabled} onCheckedChange={setIsNagadWithdrawalEnabled} />
+                  </div>
+               </div>
+            </CardContent>
+          </Card>
+
+          {/* UNIFIED SAVE ACTION BAR */}
+          <div className="sticky bottom-4 z-10 flex flex-col sm:flex-row items-center justify-between mt-8 p-4 rounded-2xl bg-background/95 backdrop-blur-xl border border-border/60 shadow-lg shadow-black/5 gap-4">
+             <div className="w-full sm:w-auto text-center sm:text-left">
+                <p className="text-sm font-semibold">Ready to deploy changes?</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Unsaved toggles will naturally revert if you navigate away.</p>
+             </div>
+             <div className="flex items-center gap-3 w-full sm:w-auto">
+               <Button variant="outline" size="sm" type="button" className="flex-1 sm:flex-none" onClick={() => window.location.reload()}>
+                 <RefreshCw className="size-3.5 mr-1.5" />
+                 Discard
+               </Button>
+               <Button
+                 size="sm"
+                 className="flex-1 sm:flex-none shadow-md"
+                 disabled={isSaving}
+                 onClick={async () => {
+                   if (!currency) { toast.error("Please select a crypto network"); return }
+                   if (!usdtRate || isNaN(Number(usdtRate))) { toast.error("Please enter a valid USDT rate"); return }
+
+                   setIsSaving(true);
+                   try {
+                     const res = await fetch("/api/admin/settings", {
+                       method: "PATCH",
+                       headers: { "Content-Type": "application/json" },
+                       body: JSON.stringify({
+                         minWithdrawalAmount: parseFloat(minWithdrawalAmount),
+                         adminWalletCurrency: currency,
+                         adminWalletAddress: walletAddress,
+                         bkashNumber,
+                         bkashType,
+                         nagadNumber,
+                         nagadType,
+                         isBkashEnabled,
+                         isNagadEnabled,
+                         isUsdtEnabled,
+                         isBkashWithdrawalEnabled,
+                         isNagadWithdrawalEnabled,
+                         isUsdtWithdrawalEnabled,
+                         usdtToBdtRate: parseFloat(usdtRate),
+                         adminQrCodeUrl: qrPreview || undefined,
+                       })
+                     });
+                     if (res.ok) {
+                       const updated = await res.json();
+                       if (updated.isBkashEnabled !== undefined) setIsBkashEnabled(updated.isBkashEnabled);
+                       if (updated.isNagadEnabled !== undefined) setIsNagadEnabled(updated.isNagadEnabled);
+                       if (updated.isUsdtEnabled !== undefined) setIsUsdtEnabled(updated.isUsdtEnabled);
+                       if (updated.isBkashWithdrawalEnabled !== undefined) setIsBkashWithdrawalEnabled(updated.isBkashWithdrawalEnabled);
+                       if (updated.isNagadWithdrawalEnabled !== undefined) setIsNagadWithdrawalEnabled(updated.isNagadWithdrawalEnabled);
+                       if (updated.isUsdtWithdrawalEnabled !== undefined) setIsUsdtWithdrawalEnabled(updated.isUsdtWithdrawalEnabled);
+                       toast.success("All Financial Settings successfully deployed!");
+                     } else {
+                       toast.error("Failed to save settings");
+                     }
+                   } catch (error) {
+                     toast.error("An error occurred");
+                   } finally {
+                     setIsSaving(false);
+                   }
+                 }}
+               >
+                 <Save className="size-3.5 mr-1.5" />
+                 {isSaving ? "Deploying..." : "Save Financial Settings"}
+               </Button>
+             </div>
+          </div>
         </TabsContent>
 
         {/* ── GENERAL TAB ──────────────────────────────────── */}
@@ -540,6 +614,29 @@ export default function AdminSettingsPage() {
                     />
                   </div>
                   <p className="text-[11px] text-muted-foreground">Lowest allowed request for merchant cashout</p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="referralCommissionRate" className="flex items-center gap-1.5 text-sm font-medium">
+                    <TrendingUp className="size-3.5 text-muted-foreground" />
+                    Referral Commission Rate (%)
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="referralCommissionRate"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      max="100"
+                      value={referralCommissionRate}
+                      onChange={(e) => setReferralCommissionRate(e.target.value)}
+                      placeholder="0.00"
+                      className="pr-8 bg-background h-10"
+                    />
+                    <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                      <span className="text-muted-foreground font-medium text-sm">%</span>
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">Commission percentage for referred merchant earnings</p>
                 </div>
               </div>
             </CardContent>
@@ -601,77 +698,74 @@ export default function AdminSettingsPage() {
                 </p>
               </div>
 
-              <div className="flex justify-end pt-2">
-                <Button
-                  size="sm"
-                  disabled={isSaving}
-                  onClick={async () => {
-                    setIsSaving(true);
-                    try {
-                      const res = await fetch("/api/admin/settings", {
-                        method: "PATCH",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ telegramUrl, whatsappUrl })
-                      });
-                      if (res.ok) toast.success("Support channels updated")
-                      else toast.error("Failed to update channels")
-                    } catch {
-                      toast.error("Network error saving channels")
-                    } finally {
-                      setIsSaving(false)
-                    }
-                  }}
-                >
-                  {isSaving ? "Saving..." : "Save Channels"}
-                </Button>
-              </div>
             </CardContent>
           </Card>
 
-          <div className="flex items-center justify-end border-t border-border pt-5 pb-2">
-            <Button
-              size="sm"
-              disabled={isSaving}
-              onClick={async () => {
-                if (!platformName || !minWithdrawalAmount || isNaN(Number(minWithdrawalAmount))) {
-                  toast.error("Please provide valid platform settings");
-                  return;
-                }
+          {/* UNIFIED SAVE ACTION BAR */}
+          <div className="sticky bottom-4 z-10 flex flex-col sm:flex-row items-center justify-between mt-8 p-4 rounded-2xl bg-background/95 backdrop-blur-xl border border-border/60 shadow-lg shadow-black/5 gap-4">
+             <div className="w-full sm:w-auto text-center sm:text-left">
+                <p className="text-sm font-semibold">Ready to deploy changes?</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Unsaved toggles will naturally revert if you navigate away.</p>
+             </div>
+             <div className="flex items-center gap-3 w-full sm:w-auto">
+               <Button variant="outline" size="sm" type="button" className="flex-1 sm:flex-none" onClick={() => window.location.reload()}>
+                 <RefreshCw className="size-3.5 mr-1.5" />
+                 Discard
+               </Button>
+               <Button
+                 size="sm"
+                 className="flex-1 sm:flex-none shadow-md"
+                 disabled={isSaving}
+                 onClick={async () => {
+                   if (!platformName || !minWithdrawalAmount || isNaN(Number(minWithdrawalAmount))) {
+                     toast.error("Please provide valid platform settings");
+                     return;
+                   }
 
-                setIsSaving(true);
-                try {
-                  const res = await fetch("/api/admin/settings", {
-                    method: "PATCH",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                      platformName,
-                      minWithdrawalAmount: parseFloat(minWithdrawalAmount),
-                      adminWalletCurrency: currency,
-                      adminWalletAddress: walletAddress,
-                      bkashNumber,
-                      bkashType,
-                      nagadNumber,
-                      nagadType,
-                      usdtToBdtRate: parseFloat(usdtRate),
-                      telegramUrl,
-                      whatsappUrl
-                    })
-                  });
+                   setIsSaving(true);
+                   try {
+                     const res = await fetch("/api/admin/settings", {
+                       method: "PATCH",
+                       headers: { "Content-Type": "application/json" },
+                       body: JSON.stringify({
+                         platformName,
+                         minWithdrawalAmount: parseFloat(minWithdrawalAmount),
+                         adminWalletCurrency: currency,
+                         adminWalletAddress: walletAddress,
+                         bkashNumber,
+                         bkashType,
+                         nagadNumber,
+                         nagadType,
+                         isBkashEnabled,
+                         isNagadEnabled,
+                         isUsdtEnabled,
+                         isBkashWithdrawalEnabled,
+                         isNagadWithdrawalEnabled,
+                         isUsdtWithdrawalEnabled,
+                         usdtToBdtRate: parseFloat(usdtRate),
+                         referralCommissionRate: parseFloat(referralCommissionRate),
+                         telegramUrl,
+                         whatsappUrl,
+                         adminQrCodeUrl: qrPreview || undefined,
+                       })
+                     });
 
-                  if (res.ok) {
-                    toast.success("Global Settings saved successfully");
-                  } else {
-                    toast.error("Failed to save settings");
-                  }
-                } catch (error) {
-                  toast.error("An error occurred");
-                } finally {
-                  setIsSaving(false);
-                }
-              }}
-            >
-              {isSaving ? "Saving..." : "Save Global Settings"}
-            </Button>
+                     if (res.ok) {
+                       toast.success("All General Settings successfully deployed!");
+                     } else {
+                       toast.error("Failed to save settings");
+                     }
+                   } catch (error) {
+                     toast.error("An error occurred");
+                   } finally {
+                     setIsSaving(false);
+                   }
+                 }}
+               >
+                 <Save className="size-3.5 mr-1.5" />
+                 {isSaving ? "Deploying..." : "Save General Settings"}
+               </Button>
+             </div>
           </div>
         </TabsContent>
 
@@ -703,7 +797,7 @@ export default function AdminSettingsPage() {
                   <Input
                     id="currentPassword"
                     type={showPw.current ? "text" : "password"}
-                    placeholder="••••••••"
+                    placeholder="\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"
                     value={pwFields.current}
                     onChange={(e) => setPwFields((p) => ({ ...p, current: e.target.value }))}
                     className="bg-background pl-9 pr-10 h-10"
@@ -727,7 +821,7 @@ export default function AdminSettingsPage() {
                     <Input
                       id="newPassword"
                       type={showPw.next ? "text" : "password"}
-                      placeholder="••••••••"
+                      placeholder="\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"
                       value={pwFields.next}
                       onChange={(e) => setPwFields((p) => ({ ...p, next: e.target.value }))}
                       className="bg-background pl-9 pr-10 h-10"
@@ -748,7 +842,7 @@ export default function AdminSettingsPage() {
                     <Input
                       id="confirmPassword"
                       type={showPw.confirm ? "text" : "password"}
-                      placeholder="••••••••"
+                      placeholder="\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"
                       value={pwFields.confirm}
                       onChange={(e) => setPwFields((p) => ({ ...p, confirm: e.target.value }))}
                       className="bg-background pl-9 pr-10 h-10"
@@ -802,18 +896,38 @@ export default function AdminSettingsPage() {
                 ))}
               </div>
 
-              <div className="flex justify-end">
-                <Button
-                  size="sm"
-                  onClick={() => toast.success("Password updated successfully")}
-                >
-                  Update Password
-                </Button>
-              </div>
             </CardContent>
           </Card>
+
+          {/* UNIFIED SAVE ACTION BAR */}
+          <div className="sticky bottom-4 z-10 flex flex-col sm:flex-row items-center justify-between mt-8 p-4 rounded-2xl bg-background/95 backdrop-blur-xl border border-border/60 shadow-lg shadow-black/5 gap-4">
+             <div className="w-full sm:w-auto text-center sm:text-left">
+                <p className="text-sm font-semibold">Change Administrator Password</p>
+                <p className="text-xs text-muted-foreground mt-0.5">You may be required to log back in after updating your credentials.</p>
+             </div>
+             <div className="flex items-center gap-3 w-full sm:w-auto">
+               <Button variant="outline" size="sm" type="button" className="flex-1 sm:flex-none" onClick={() => {
+                  setPwFields({ current: "", next: "", confirm: "" });
+               }}>
+                 <RefreshCw className="size-3.5 mr-1.5" />
+                 Cancel
+               </Button>
+               <Button
+                 size="sm"
+                 className="flex-1 sm:flex-none shadow-md"
+                 disabled={pw.length < 8 || pwFields.next !== pwFields.confirm || !/[A-Z]/.test(pw) || !/[0-9!@#$%^&*]/.test(pw)}
+                 onClick={() => {
+                    toast.success("Password updated successfully");
+                    setPwFields({ current: "", next: "", confirm: "" });
+                 }}
+               >
+                 <Lock className="size-3.5 mr-1.5" />
+                 Update Security Credentials
+               </Button>
+             </div>
+          </div>
         </TabsContent>
       </Tabs>
-    </div >
+    </div>
   )
 }

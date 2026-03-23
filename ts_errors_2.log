@@ -1,5 +1,0 @@
-app/login/forgot-password/page.tsx(10,14): error TS1005: '=' expected.
-app/login/page.tsx(10,14): error TS1005: '=' expected.
-components/admin/order-card.tsx(3,19): error TS1005: 'from' expected.
-components/merchant/merchant-payment-modal.tsx(4,14): error TS1005: '=' expected.
-components/theme-provider.tsx(3,19): error TS1005: 'from' expected.

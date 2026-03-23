@@ -8,7 +8,7 @@ const JWT_SECRET = new TextEncoder().encode(
 const ACCESS_TOKEN_COOKIE = "auth_access_token";
 const REFRESH_TOKEN_COOKIE = "auth_refresh_token";
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
     const accessToken = request.cookies.get(ACCESS_TOKEN_COOKIE)?.value;
     const refreshToken = request.cookies.get(REFRESH_TOKEN_COOKIE)?.value;
     const { pathname } = request.nextUrl;

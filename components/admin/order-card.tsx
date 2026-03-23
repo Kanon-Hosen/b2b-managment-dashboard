@@ -110,7 +110,7 @@ export function OrderCard({
                         <SelectContent>
                             {Object.entries(ORDER_STATUS_CONFIG).map(([value, config]) => (
                                 <SelectItem key={value} value={value} className="text-xs">
-                                    {config.label}
+                                    {(config as any).label}
                                 </SelectItem>
                             ))}
                         </SelectContent>

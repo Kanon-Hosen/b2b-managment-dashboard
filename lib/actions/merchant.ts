@@ -32,6 +32,7 @@ export async function createMerchantAction(formData: FormData) {
                 role: "MERCHANT",
                 isManual: true,
                 status: "ACTIVE",
+                kycStatus: "APPROVED",
             },
         });
 
@@ -45,27 +46,83 @@ export async function createMerchantAction(formData: FormData) {
 
 import { unstable_noStore as noStore } from "next/cache";
 
-export async function getMerchantsAction() {
+export async function getMerchantsAction({
+    page = 1,
+    limit = 10,
+    search = "",
+    statusFilter = "all",
+    sourceFilter = "all"
+}: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    statusFilter?: string;
+    sourceFilter?: string;
+} = {}) {
     noStore();
     try {
-        const merchants = await prisma.user.findMany({
-            where: {
-                role: "MERCHANT",
-            },
-            include: {
-                orders: {
-                    where: { status: "COMPLETED" },
-                    select: { totalAmount: true, expectedProfit: true }
+        const skip = (page - 1) * limit;
+
+        const whereClause: any = { role: "MERCHANT" };
+
+        if (statusFilter !== "all") {
+            whereClause.status = statusFilter;
+        }
+
+        if (sourceFilter === "manual") {
+            whereClause.isManual = true;
+        } else if (sourceFilter === "registered") {
+            whereClause.isManual = false;
+        }
+
+        if (search) {
+            whereClause.OR = [
+                { name: { contains: search, mode: "insensitive" } },
+                { email: { contains: search, mode: "insensitive" } },
+                { kycFullName: { contains: search, mode: "insensitive" } },
+                { kycDocumentNumber: { contains: search, mode: "insensitive" } },
+            ];
+        }
+
+        const [merchants, total, allStats, settings] = await Promise.all([
+            prisma.user.findMany({
+                where: whereClause,
+                skip,
+                take: limit,
+                include: {
+                    orders: {
+                        where: { status: "COMPLETED" },
+                        select: { totalAmount: true, expectedProfit: true }
+                    },
+                    withdrawals: {
+                        where: { status: { not: "REJECTED" } },
+                        select: { amount: true }
+                    },
+                    _count: {
+                        select: { referrals: true }
+                    }
                 },
-                withdrawals: {
-                    where: { status: { not: "REJECTED" } },
-                    select: { amount: true }
-                }
-            },
-            orderBy: {
-                createdAt: "desc",
-            },
-        });
+                orderBy: {
+                    createdAt: "desc",
+                },
+            }),
+            prisma.user.count({ where: whereClause }),
+            Promise.all([
+                prisma.user.count({ where: { role: "MERCHANT" } }),
+                prisma.user.count({ where: { role: "MERCHANT", status: "INACTIVE" } }),
+                prisma.user.count({ where: { role: "MERCHANT", isManual: false } }),
+                prisma.user.count({ where: { role: "MERCHANT", isManual: true } }),
+                prisma.user.count({ where: { role: "MERCHANT", status: "BLOCKED" } }),
+                prisma.user.count({ where: { role: "MERCHANT", kycStatus: "PENDING" } }),
+            ]),
+            prisma.settings.findFirst({
+                select: { referralCommissionRate: true }
+            })
+        ]);
+
+        const [totalAll, totalWaiting, totalRegistered, totalManual, totalBlocked, totalKycPending] = allStats;
+        const globalCommissionRate = settings?.referralCommissionRate || 0;
+
         return {
             merchants: merchants.map((m) => {
                 const totalInvestment = m.orders.reduce((sum, o) => sum + o.totalAmount, 0);
@@ -75,13 +132,35 @@ export async function getMerchantsAction() {
                 const { orders, withdrawals, ...userProps } = m;
                 return {
                     ...userProps,
-                    status: userProps.status,
+                    status: userProps.status as any,
+                    kycStatus: userProps.kycStatus as any,
+                    walletNetwork: userProps.walletNetwork as any,
+                    referralCommissionRate: (userProps as any).referralCommissionRate,
                     totalOrders: orders.length,
                     totalVolume: totalInvestment,
                     totalProfit: totalProfit,
                     balance: totalInvestment + totalProfit - totalWithdrawals,
+                    referralCount: m._count.referrals,
+                    referralEarnings: m.referralEarnings,
+                    createdAt: userProps.createdAt.toISOString(),
+                    kycSubmittedAt: (userProps as any).kycSubmittedAt?.toISOString() || null,
                 };
             }),
+            meta: {
+                total,
+                page,
+                limit,
+                totalPages: Math.ceil(total / limit)
+            },
+            stats: {
+                total: totalAll,
+                waiting: totalWaiting,
+                registered: totalRegistered,
+                manual: totalManual,
+                blocked: totalBlocked,
+                kycPending: totalKycPending,
+                globalCommissionRate
+            }
         };
     } catch (error) {
         console.error("Failed to fetch merchants:", error);

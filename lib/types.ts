@@ -13,6 +13,9 @@ export type WithdrawalStatus =
 
 export type MerchantStatus = "ACTIVE" | "INACTIVE" | "BLOCKED" | "REJECTED"
 
+export type KycStatus = "NOT_SUBMITTED" | "PENDING" | "APPROVED" | "REJECTED"
+export type KycType = "NID" | "PASSPORT" | "DRIVING_LICENSE"
+
 export type UserRole = "admin" | "merchant"
 
 export type WalletNetwork = "TRC20" | "ERC20" | "BTC" | "ETH" | "BNB" | "USDC"
@@ -50,10 +53,25 @@ export interface Merchant {
   totalVolume: number
   totalProfit?: number
   balance: number
-  walletAddress?: string
-  walletNetwork?: WalletNetwork
-  walletQrUrl?: string
+  walletAddress?: string | null
+  walletNetwork?: WalletNetwork | null
+  walletQrUrl?: string | null
   isManual?: boolean
+  referralCommissionRate?: number | null
+  referralCount?: number
+  referralEarnings?: number
+  
+  // KYC
+  kycStatus: KycStatus
+  kycFullName?: string | null
+  kycType?: KycType | null
+  kycDocumentNumber?: string | null
+  kycFrontImage?: string | null
+  kycBackImage?: string | null
+  kycSelfieImage?: string | null
+  kycSubmittedAt?: string | null
+  kycNotes?: string | null
+
   createdAt: string
 }
 

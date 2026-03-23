@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import { calculateCommission } from "@/lib/referral";
 
 export async function GET(
     request: Request,
@@ -79,10 +80,55 @@ export async function PATCH(
             updateData.allowedMerchants = body.targetType === "specific" && Array.isArray(body.merchantIds) ? body.merchantIds : [];
         }
 
+        const existingOrder = await prisma.order.findUnique({
+            where: { id },
+            include: { merchant: true }
+        });
+
+        if (!existingOrder) {
+            return NextResponse.json({ error: "Order not found" }, { status: 404 });
+        }
+
         const order = await prisma.order.update({
             where: { id },
             data: updateData,
         });
+
+        if (
+            body.status === "COMPLETED" &&
+            existingOrder.status !== "COMPLETED" &&
+            existingOrder.merchantId
+        ) {
+            const merchant = await prisma.user.findUnique({
+                where: { id: existingOrder.merchantId },
+                select: { referredById: true }
+            });
+
+            if (merchant?.referredById) {
+                const [referrer, settings] = await Promise.all([
+                    (prisma.user.findUnique as any)({
+                        where: { id: merchant.referredById },
+                        select: { referralCommissionRate: true }
+                    }),
+                    prisma.settings.findUnique({ where: { id: "global" } })
+                ]);
+
+                const globalRate = (settings as any)?.referralCommissionRate || 0;
+                const merchantSpecificRate = (referrer as any)?.referralCommissionRate;
+                const commissionRate = merchantSpecificRate !== null && merchantSpecificRate !== undefined ? merchantSpecificRate : globalRate;
+
+                if (commissionRate > 0) {
+                    const commission = calculateCommission(order.totalAmount, commissionRate);
+
+                    await prisma.user.update({
+                        where: { id: merchant.referredById },
+                        data: {
+                            referralEarnings: { increment: commission },
+                        }
+                    });
+                }
+            }
+        }
 
         return NextResponse.json(order);
     } catch (error) {

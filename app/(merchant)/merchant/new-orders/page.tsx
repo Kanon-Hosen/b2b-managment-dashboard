@@ -5,15 +5,17 @@ import { useRouter } from "next/navigation"
 import type { Order } from "@/lib/types"
 import { PageHeader, formatCurrency } from "@/components/shared/data-table-toolbar"
 import { Card, CardContent } from "@/components/ui/card"
-import { ShoppingCart, TrendingUp, Package, ArrowRight, RefreshCw, Tag } from "lucide-react"
+import { ShoppingCart, TrendingUp, Package, ArrowRight, RefreshCw, Tag, ShieldAlert } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
+import Link from "next/link"
 
 export default function MerchantNewOrdersPage() {
     const [availableOrders, setAvailableOrders] = React.useState<Order[]>([])
     const [loading, setLoading] = React.useState(true)
     const [isRefreshing, setIsRefreshing] = React.useState(false)
+    const [kycStatus, setKycStatus] = React.useState<string>("PENDING")
     const router = useRouter()
 
     const fetchAvailableOrders = async (isManualRefresh = false) => {
@@ -23,10 +25,19 @@ export default function MerchantNewOrdersPage() {
             } else {
                 setLoading(true)
             }
-            const res = await fetch("/api/merchant/orders/available")
+            const [res, profileRes] = await Promise.all([
+                fetch("/api/merchant/orders/available"),
+                fetch("/api/merchant/profile")
+            ])
+            
             if (res.ok) {
                 const data = await res.json()
                 setAvailableOrders(data)
+            }
+
+            if (profileRes.ok) {
+                const profileData = await profileRes.json()
+                setKycStatus(profileData.kycStatus)
             }
         } catch (error) {
             console.error("Failed to fetch available orders:", error)
@@ -46,6 +57,29 @@ export default function MerchantNewOrdersPage() {
 
     return (
         <div className="space-y-6 pb-20">
+            {kycStatus !== "APPROVED" && (
+                <Card className="border-none shadow-xl bg-gradient-to-r from-amber-500/90 to-orange-600/90 backdrop-blur-md text-white overflow-hidden rounded-3xl">
+                    <CardContent className="p-6 flex flex-col sm:flex-row items-center gap-6">
+                        <div className="size-14 rounded-2xl bg-white/20 flex items-center justify-center shrink-0 border border-white/30 skew-x-[-10deg]">
+                            <ShieldAlert className="size-7 skew-x-[10deg]" />
+                        </div>
+                        <div className="space-y-1 flex-1 text-center sm:text-left">
+                            <h2 className="text-lg font-black italic tracking-tight uppercase">Identity Verification Required</h2>
+                            <p className="text-white/80 font-bold text-xs leading-relaxed italic">
+                                Your KYC certification is currently {kycStatus === "NOT_SUBMITTED" ? "not started" : kycStatus.toLowerCase()}. Please complete your identity verification to enable order placement and profit generation.
+                            </p>
+                        </div>
+                        <Button 
+                            asChild
+                            variant="outline" 
+                            className="bg-white/10 hover:bg-white text-white hover:text-orange-700 border-white/20 font-black rounded-xl h-12 px-8"
+                        >
+                            <Link href="/merchant/kyc">START VERIFICATION</Link>
+                        </Button>
+                    </CardContent>
+                </Card>
+            )}
+
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <PageHeader
                     title="New Orders"
@@ -119,10 +153,20 @@ export default function MerchantNewOrdersPage() {
                                         </div>
                                         <Button
                                             onClick={() => handleTakeOrder(order.id)}
+                                            disabled={kycStatus !== "APPROVED"}
                                             className="rounded-full shadow-lg shadow-primary/20 hover:shadow-primary/40 hover:scale-105 active:scale-95 transition-all gap-2"
                                         >
-                                            Order Now
-                                            <ArrowRight className="size-4" />
+                                            {kycStatus === "APPROVED" ? (
+                                                <>
+                                                    Order Now
+                                                    <ArrowRight className="size-4" />
+                                                </>
+                                            ) : (
+                                                <>
+                                                    KYC Required
+                                                    <ShieldAlert className="size-4" />
+                                                </>
+                                            )}
                                         </Button>
                                     </div>
                                 </CardContent>

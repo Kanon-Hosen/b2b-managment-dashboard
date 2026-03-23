@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import bcrypt from "bcryptjs";
 
 export async function GET() {
     try {
@@ -32,7 +33,7 @@ export async function POST(req: Request) {
         }
 
         const body = await req.json();
-        const { amount, methodId, notes } = body;
+        const { amount, methodId, notes, pin } = body;
 
         if (!amount || !methodId) {
             return NextResponse.json({ error: "Amount and method are required" }, { status: 400 });
@@ -43,15 +44,48 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: "Minimum withdrawal amount is $10.00" }, { status: 400 });
         }
 
+        const user = await prisma.user.findUnique({
+            where: { id: session.userId },
+            select: { kycStatus: true, withdrawalPin: true }
+        });
+
+        if (user?.kycStatus !== "APPROVED") {
+            return NextResponse.json({ error: "Identity verification (KYC) is required to perform withdrawals" }, { status: 403 });
+        }
+
+        // PIN verification
+        if (!user?.withdrawalPin) {
+            return NextResponse.json({ error: "You must set a withdrawal PIN before submitting a request" }, { status: 403 });
+        }
+        if (!pin) {
+            return NextResponse.json({ error: "Withdrawal PIN is required" }, { status: 400 });
+        }
+        const isPinValid = await bcrypt.compare(String(pin), user.withdrawalPin);
+        if (!isPinValid) {
+            return NextResponse.json({ error: "Incorrect withdrawal PIN" }, { status: 400 });
+        }
+
         const safeNotes = notes ? String(notes).slice(0, 500) : null;
 
         // Fetch selected withdrawal method early validation
-        const method = await prisma.withdrawalMethod.findUnique({
-            where: { id: methodId },
-        });
+        const [method, settings] = await Promise.all([
+            prisma.withdrawalMethod.findUnique({
+                where: { id: methodId },
+            }),
+            prisma.settings.findFirst()
+        ]);
 
         if (!method || method.userId !== session.userId) {
             return NextResponse.json({ error: "Invalid withdrawal method" }, { status: 400 });
+        }
+
+        const isEnabled = 
+            (method.type === 'BKASH' && (settings?.isBkashWithdrawalEnabled ?? true)) ||
+            (method.type === 'NAGAD' && (settings?.isNagadWithdrawalEnabled ?? true)) ||
+            (method.type === 'USDT' && (settings?.isUsdtWithdrawalEnabled ?? true));
+            
+        if (!isEnabled) {
+            return NextResponse.json({ error: `Withdrawals via ${method.type} are currently disabled` }, { status: 400 });
         }
 
         // Execute dynamic balance check and withdrawal creation natively inside an ACID transaction to prevent concurrent double-spend

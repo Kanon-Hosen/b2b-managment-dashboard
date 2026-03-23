@@ -31,7 +31,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { ArrowDownToLine, Plus } from "lucide-react"
+import { ArrowDownToLine, Plus, ShieldAlert } from "lucide-react"
 import { toast } from "sonner"
 import {
   Select,
@@ -57,6 +57,7 @@ export default function MerchantWithdrawalsPage() {
   const [profile, setProfile] = React.useState<any>(null)
   const [loading, setLoading] = React.useState(true)
   const [submitting, setSubmitting] = React.useState(false)
+  const [globalSettings, setGlobalSettings] = React.useState<any>(null)
 
   const fetchData = React.useCallback(async () => {
     try {
@@ -67,7 +68,11 @@ export default function MerchantWithdrawalsPage() {
       ])
 
       if (wRes.ok) setWithdrawals(await wRes.json())
-      if (mRes.ok) setMethods(await mRes.json())
+      if (mRes.ok) {
+        const data = await mRes.json()
+        setMethods(data.methods || data)
+        setGlobalSettings(data.settings || null)
+      }
       if (pRes.ok) setProfile(await pRes.json())
     } catch (error) {
       console.error("Error fetching data:", error)
@@ -105,9 +110,21 @@ export default function MerchantWithdrawalsPage() {
         </div>
         <Dialog open={newWithdrawalOpen} onOpenChange={setNewWithdrawalOpen}>
           <DialogTrigger asChild>
-            <Button className="w-full md:w-auto gap-2 rounded-full shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all font-bold tracking-wide group">
-              <Plus className="size-4 group-hover:rotate-90 transition-transform duration-300" />
-              Request Withdrawal
+            <Button 
+              className="w-full md:w-auto gap-2 rounded-full shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all font-bold tracking-wide group"
+              disabled={profile?.kycStatus !== "APPROVED"}
+            >
+              {profile?.kycStatus === "APPROVED" ? (
+                <>
+                  <Plus className="size-4 group-hover:rotate-90 transition-transform duration-300" />
+                  Request Withdrawal
+                </>
+              ) : (
+                <>
+                  <ShieldAlert className="size-4" />
+                  KYC Required
+                </>
+              )}
             </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-[425px]">
@@ -119,6 +136,14 @@ export default function MerchantWithdrawalsPage() {
               <DialogDescription className="text-center">
                 Submit a new withdrawal request to your registered method.
               </DialogDescription>
+              {profile?.kycStatus !== "APPROVED" && (
+                <div className="bg-amber-50 border border-amber-200 p-3 rounded-xl flex items-center gap-3 mt-2">
+                  <ShieldAlert className="size-5 text-amber-600 shrink-0" />
+                  <p className="text-[11px] font-bold text-amber-700 italic">
+                    Certification Required: Your account is currently restricted. Please complete KYC to enable withdrawals.
+                  </p>
+                </div>
+              )}
             </DialogHeader>
             <form
               className="space-y-5 mt-4"
@@ -128,6 +153,7 @@ export default function MerchantWithdrawalsPage() {
                 const amount = formData.get("amount") as string
                 const methodId = formData.get("methodId") as string
                 const notes = formData.get("notes") as string
+                const pin = formData.get("pin") as string
 
                 if (!methodId) {
                   toast.error("Please select a withdrawal method")
@@ -149,7 +175,7 @@ export default function MerchantWithdrawalsPage() {
                   const res = await fetch("/api/merchant/withdrawals", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ amount, methodId, notes }),
+                    body: JSON.stringify({ amount, methodId, notes, pin }),
                   })
 
                   if (!res.ok) {
@@ -206,14 +232,22 @@ export default function MerchantWithdrawalsPage() {
                     {methods.length === 0 ? (
                       <SelectItem value="none" disabled>No methods found. Add one in Profile.</SelectItem>
                     ) : (
-                      methods.map((m) => (
-                        <SelectItem key={m.id} value={m.id}>
-                          <div className="flex items-center gap-2">
-                            <Badge variant="outline" className="text-[9px] uppercase">{m.type}</Badge>
-                            <span>{m.number}</span>
-                          </div>
-                        </SelectItem>
-                      ))
+                      methods.map((m) => {
+                        const isEnabled = 
+                          (m.type === 'BKASH' && (globalSettings?.isBkashEnabled ?? true)) ||
+                          (m.type === 'NAGAD' && (globalSettings?.isNagadEnabled ?? true)) ||
+                          (m.type === 'USDT' && (globalSettings?.isUsdtEnabled ?? true));
+                        
+                        return (
+                          <SelectItem key={m.id} value={m.id} disabled={!isEnabled}>
+                            <div className="flex items-center gap-2">
+                              <Badge variant="outline" className="text-[9px] uppercase">{m.type}</Badge>
+                              <span>{m.number}</span>
+                              {!isEnabled && <span className="text-[10px] text-destructive italic ml-1 font-bold">(Disabled by Admin)</span>}
+                            </div>
+                          </SelectItem>
+                        );
+                      })
                     )}
                   </SelectContent>
                 </Select>
@@ -226,6 +260,20 @@ export default function MerchantWithdrawalsPage() {
                   name="notes"
                   className="h-10"
                   placeholder="e.g. For March expenses"
+                />
+              </div>
+
+              <div className="space-y-2 pb-2">
+                <Label htmlFor="wd-pin" className="font-bold text-rose-500">Withdrawal PIN <span className="text-muted-foreground font-normal">(Required)</span></Label>
+                <Input
+                  id="wd-pin"
+                  name="pin"
+                  type="password"
+                  required
+                  maxLength={4}
+                  className="h-10 tracking-[0.5em] font-bold text-lg"
+                  placeholder="••••"
+                  autoComplete="off"
                 />
               </div>
 

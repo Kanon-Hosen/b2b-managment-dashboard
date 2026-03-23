@@ -61,21 +61,99 @@ export async function GET(request: Request) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
 
-        const orders = await prisma.order.findMany({
-            include: {
-                merchant: {
-                    select: {
-                        name: true,
-                        email: true,
+        const searchParams = new URL(request.url).searchParams;
+        const page = parseInt(searchParams.get("page") || "1", 10);
+        const limit = parseInt(searchParams.get("limit") || "10", 10);
+        const search = searchParams.get("search") || "";
+        const status = searchParams.get("status") || "all";
+        const tab = searchParams.get("tab") || "all";
+        const requireApproval = searchParams.get("requireApproval") === "true";
+        const requireHistory = searchParams.get("requireHistory") === "true";
+        
+        const skip = (page - 1) * limit;
+
+        const whereClause: any = { AND: [] };
+        
+        if (status !== "all") {
+            whereClause.AND.push({ status: status });
+        }
+
+        if (requireApproval) {
+            whereClause.AND.push({
+                status: "ACTIVE",
+                OR: [
+                    { txId: { not: null } },
+                    { adminPaymentDetails: { not: null } }
+                ]
+            });
+        }
+
+        if (requireHistory) {
+            whereClause.AND.push({
+                status: { in: ["COMPLETED", "REJECTED"] },
+                OR: [
+                    { txId: { not: null } },
+                    { adminPaymentDetails: { not: null } }
+                ]
+            });
+        }
+
+        if (tab === "today") {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            whereClause.AND.push({
+                createdAt: { gte: today }
+            });
+        }
+
+        if (search) {
+            whereClause.AND.push({
+                OR: [
+                    { id: { contains: search, mode: 'insensitive' } },
+                    { productName: { contains: search, mode: 'insensitive' } },
+                    {
+                        merchant: {
+                            name: { contains: search, mode: 'insensitive' }
+                        }
+                    }
+                ]
+            });
+        }
+
+        // Cleanup empty AND
+        if (whereClause.AND.length === 0) {
+            delete whereClause.AND;
+        }
+
+        const [orders, total] = await Promise.all([
+            prisma.order.findMany({
+                where: whereClause,
+                include: {
+                    merchant: {
+                        select: {
+                            name: true,
+                            email: true,
+                        },
                     },
                 },
-            },
-            orderBy: {
-                createdAt: "desc",
-            },
-        });
+                orderBy: {
+                    createdAt: "desc",
+                },
+                skip,
+                take: limit,
+            }),
+            prisma.order.count({ where: whereClause })
+        ]);
 
-        return NextResponse.json(orders);
+        return NextResponse.json({
+            data: orders,
+            meta: {
+                total,
+                page,
+                limit,
+                totalPages: Math.ceil(total / limit)
+            }
+        });
     } catch (error) {
         console.error("Error fetching orders:", error);
         return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });

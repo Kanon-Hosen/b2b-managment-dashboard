@@ -4,6 +4,7 @@ import { hashPassword } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { registerApiSchema } from "@/lib/validations";
 import { rateLimit } from "@/lib/rate-limit";
+import { generateReferralCode } from "@/lib/referral";
 
 export async function POST(req: Request) {
     try {
@@ -32,12 +33,25 @@ export async function POST(req: Request) {
 
         const passwordHash = await hashPassword(password);
 
-        const user = await prisma.user.create({
+        let referredById = null;
+        if (referralCode) {
+            const referrer = await (prisma.user.findFirst as any)({
+                where: { referralCode }
+            });
+            if (referrer) {
+                referredById = referrer.id;
+            }
+        }
+
+        const generatedReferralCode = generateReferralCode();
+
+        const user = await (prisma.user.create as any)({
             data: {
                 name,
                 email: normalizedEmail,
                 passwordHash,
-                referralCode: referralCode || null,
+                referralCode: generatedReferralCode,
+                referredById,
                 role: "MERCHANT",
             },
         });

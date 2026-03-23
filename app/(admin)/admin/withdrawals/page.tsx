@@ -12,6 +12,7 @@ import {
   formatDate,
   truncateAddress,
 } from "@/components/shared/data-table-toolbar"
+import { PaginationControls } from "@/components/shared/pagination-controls"
 import {
   Table,
   TableBody,
@@ -68,22 +69,44 @@ export default function AdminWithdrawalsPage() {
   const [withdrawals, setWithdrawals] = React.useState<any[]>([])
   const [loading, setLoading] = React.useState(true)
   const [search, setSearch] = React.useState("")
+  const [debouncedSearch, setDebouncedSearch] = React.useState("")
   const [statusFilter, setStatusFilter] = React.useState("all")
+  const [page, setPage] = React.useState(1)
+  const [totalPages, setTotalPages] = React.useState(1)
+  const [stats, setStats] = React.useState({ lifetimeVolume: 0, pendingVolume: 0, completedVolume: 0 })
+
   const [detailItem, setDetailItem] = React.useState<any | null>(null)
   const [confirmPaid, setConfirmPaid] = React.useState<any | null>(null)
   const [confirmReject, setConfirmReject] = React.useState<any | null>(null)
   const [exchangeRate, setExchangeRate] = React.useState<number>(120)
 
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search)
+      setPage(1)
+    }, 400)
+    return () => clearTimeout(timer)
+  }, [search])
+
   const fetchData = React.useCallback(async () => {
     try {
       setLoading(true)
+      const query = new URLSearchParams({
+        page: page.toString(),
+        limit: "10",
+        search: debouncedSearch,
+        status: statusFilter
+      })
       const [wRes, sRes] = await Promise.all([
-        fetch("/api/admin/withdrawals"),
+        fetch(`/api/admin/withdrawals?${query}`),
         fetch("/api/admin/settings")
       ])
 
       if (wRes.ok) {
-        setWithdrawals(await wRes.json())
+        const data = await wRes.json()
+        setWithdrawals(data.data || [])
+        setTotalPages(data.meta?.totalPages || 1)
+        if (data.stats) setStats(data.stats)
       }
 
       if (sRes.ok) {
@@ -98,22 +121,16 @@ export default function AdminWithdrawalsPage() {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [page, debouncedSearch, statusFilter])
 
   React.useEffect(() => {
     fetchData()
   }, [fetchData])
 
-  const filteredWithdrawals = React.useMemo(() => {
-    return withdrawals.filter((w) => {
-      const matchesSearch =
-        w.id.toLowerCase().includes(search.toLowerCase()) ||
-        w.merchantName.toLowerCase().includes(search.toLowerCase()) ||
-        w.methodNumber.toLowerCase().includes(search.toLowerCase())
-      const matchesFilter = statusFilter === "all" || w.status.toLowerCase() === statusFilter.toLowerCase()
-      return matchesSearch && matchesFilter
-    })
-  }, [withdrawals, search, statusFilter])
+  const handleStatusChange = (val: string) => {
+    setStatusFilter(val)
+    setPage(1)
+  }
 
   const filterOptions = Object.entries(WITHDRAWAL_STATUS_CONFIG).map(([value, config]) => ({
     value,
@@ -140,17 +157,9 @@ export default function AdminWithdrawalsPage() {
     }
   }
 
-  const pendingCount = withdrawals.filter((w) => w.status.toLowerCase() === "pending" || w.status.toLowerCase() === "approved").length
-
   return (
     <div className="space-y-6">
-      <PageHeader title="Withdrawal Management" description="Review and process merchant withdrawal requests">
-        {pendingCount > 0 && (
-          <Badge className="bg-amber-500/15 text-amber-600 border-amber-500/30 border">
-            {pendingCount} pending
-          </Badge>
-        )}
-      </PageHeader>
+      <PageHeader title="Withdrawal Management" description="Review and process merchant withdrawal requests" />
 
       <div className="grid gap-4 md:grid-cols-3">
         <Card className="border-border/60 bg-muted/10 shadow-sm">
@@ -160,9 +169,9 @@ export default function AdminWithdrawalsPage() {
               <h3 className="text-sm font-semibold tracking-tight uppercase">Lifetime Volume</h3>
             </div>
             <div className="flex flex-col gap-1">
-              <span className="text-2xl font-black">{formatCurrency(withdrawals.filter(w => w.status !== 'REJECTED').reduce((acc, curr) => acc + curr.amount, 0))}</span>
+              <span className="text-2xl font-black">{formatCurrency(stats.lifetimeVolume)}</span>
               <span className="text-xs text-muted-foreground font-medium">
-                ৳{(withdrawals.filter(w => w.status !== 'REJECTED').reduce((acc, curr) => acc + curr.amount, 0) * exchangeRate).toLocaleString("en-BD", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                ৳{(stats.lifetimeVolume * exchangeRate).toLocaleString("en-BD", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
             </div>
           </CardContent>
@@ -175,9 +184,9 @@ export default function AdminWithdrawalsPage() {
               <h3 className="text-sm font-semibold tracking-tight uppercase">Pending Review</h3>
             </div>
             <div className="flex flex-col gap-1">
-              <span className="text-2xl font-black">{formatCurrency(withdrawals.filter(w => w.status === 'PENDING').reduce((acc, curr) => acc + curr.amount, 0))}</span>
+              <span className="text-2xl font-black">{formatCurrency(stats.pendingVolume)}</span>
               <span className="text-xs text-amber-600/70 font-medium">
-                ৳{(withdrawals.filter(w => w.status === 'PENDING').reduce((acc, curr) => acc + curr.amount, 0) * exchangeRate).toLocaleString("en-BD", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                ৳{(stats.pendingVolume * exchangeRate).toLocaleString("en-BD", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
             </div>
           </CardContent>
@@ -190,9 +199,9 @@ export default function AdminWithdrawalsPage() {
               <h3 className="text-sm font-semibold tracking-tight uppercase">Completed Value</h3>
             </div>
             <div className="flex flex-col gap-1">
-              <span className="text-2xl font-black">{formatCurrency(withdrawals.filter(w => w.status === 'COMPLETED').reduce((acc, curr) => acc + curr.amount, 0))}</span>
+              <span className="text-2xl font-black">{formatCurrency(stats.completedVolume)}</span>
               <span className="text-xs text-emerald-600/70 font-medium">
-                ৳{(withdrawals.filter(w => w.status === 'COMPLETED').reduce((acc, curr) => acc + curr.amount, 0) * exchangeRate).toLocaleString("en-BD", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                ৳{(stats.completedVolume * exchangeRate).toLocaleString("en-BD", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
             </div>
           </CardContent>
@@ -208,11 +217,15 @@ export default function AdminWithdrawalsPage() {
               onSearchChange={setSearch}
               filterOptions={filterOptions}
               filterValue={statusFilter}
-              onFilterChange={setStatusFilter}
+              onFilterChange={handleStatusChange}
               filterLabel="Status"
             />
 
-            {filteredWithdrawals.length === 0 ? (
+            {loading ? (
+              <div className="flex items-center justify-center h-24 text-muted-foreground">
+                Loading withdrawals...
+              </div>
+            ) : withdrawals.length === 0 ? (
               <EmptyState
                 title="No withdrawals found"
                 description="Try adjusting your search or filter criteria."
@@ -233,7 +246,7 @@ export default function AdminWithdrawalsPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredWithdrawals.map((w) => (
+                  {withdrawals.map((w) => (
                     <TableRow
                       key={w.id}
                       className="cursor-pointer hover:bg-muted/40"
@@ -314,6 +327,14 @@ export default function AdminWithdrawalsPage() {
                   ))}
                 </TableBody>
               </Table>
+            )}
+
+            {!loading && totalPages > 1 && (
+              <PaginationControls
+                currentPage={page}
+                totalPages={totalPages}
+                onPageChange={setPage}
+              />
             )}
           </div>
         </CardContent>

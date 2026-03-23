@@ -12,12 +12,22 @@ export async function GET() {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
 
-        const methods = await prisma.withdrawalMethod.findMany({
-            where: { userId: session.userId },
-            orderBy: { createdAt: "desc" },
-        });
+        const [methods, settings] = await Promise.all([
+            prisma.withdrawalMethod.findMany({
+                where: { userId: session.userId },
+                orderBy: { createdAt: "desc" },
+            }),
+            prisma.settings.findFirst()
+        ]);
 
-        return NextResponse.json(methods);
+        return NextResponse.json({
+            methods,
+            settings: {
+                isBkashEnabled: settings?.isBkashWithdrawalEnabled ?? true,
+                isNagadEnabled: settings?.isNagadWithdrawalEnabled ?? true,
+                isUsdtEnabled: settings?.isUsdtWithdrawalEnabled ?? true,
+            }
+        });
     } catch (error) {
         console.error("Fetch withdrawal methods error:", error);
         return NextResponse.json({ error: "Internal server error" }, { status: 500 });

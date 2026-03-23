@@ -212,7 +212,7 @@ export function OrderCreationForm({ onSuccess, initialData }: OrderCreationFormP
                                                             ) : merchants.filter((m) => m.status === "ACTIVE").map((merchant) => (
                                                                 <CommandItem
                                                                     key={merchant.id}
-                                                                    value={merchant.name}
+                                                                    value={`${merchant.name} ${merchant.email}`}
                                                                     onSelect={() => toggleMerchant(merchant.id)}
                                                                 >
                                                                     <Check

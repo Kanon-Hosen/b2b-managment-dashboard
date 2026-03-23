@@ -27,7 +27,6 @@ export async function PATCH(request: Request) {
         if (!session || session.role !== "ADMIN") {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
-
         const body = await request.json();
         const {
             platformName,
@@ -40,24 +39,46 @@ export async function PATCH(request: Request) {
             nagadType,
             usdtToBdtRate,
             telegramUrl,
-            whatsappUrl
+            whatsappUrl,
+            referralCommissionRate,
+            adminQrCodeUrl,
+            isBkashEnabled,
+            isNagadEnabled,
+            isUsdtEnabled,
+            isBkashWithdrawalEnabled,
+            isNagadWithdrawalEnabled,
+            isUsdtWithdrawalEnabled
         } = body;
 
+        let qrCodeUrl = adminQrCodeUrl;
+        if (adminQrCodeUrl && adminQrCodeUrl.startsWith("data:image")) {
+            const { uploadImage } = await import("@/lib/cloudinary");
+            qrCodeUrl = await uploadImage(adminQrCodeUrl, "settings");
+        }
+
         // Ensure we always update the "global" settings record
-        const settings = await prisma.settings.upsert({
+        const settings = await (prisma.settings.upsert as any)({
             where: { id: "global" },
             update: {
                 platformName,
                 minWithdrawalAmount,
                 adminWalletAddress,
                 adminWalletCurrency,
+                adminQrCodeUrl: qrCodeUrl,
                 bkashNumber,
                 bkashType,
                 nagadNumber,
                 nagadType,
                 usdtToBdtRate,
                 telegramUrl,
-                whatsappUrl
+                whatsappUrl,
+                referralCommissionRate,
+                isBkashEnabled,
+                isNagadEnabled,
+                isUsdtEnabled,
+                isBkashWithdrawalEnabled,
+                isNagadWithdrawalEnabled,
+                isUsdtWithdrawalEnabled
             },
             create: {
                 id: "global",
@@ -65,13 +86,21 @@ export async function PATCH(request: Request) {
                 minWithdrawalAmount: minWithdrawalAmount || 10.0,
                 adminWalletAddress,
                 adminWalletCurrency,
+                adminQrCodeUrl: qrCodeUrl,
                 bkashNumber,
                 bkashType: bkashType || 'SEND_MONEY',
                 nagadNumber,
                 nagadType: nagadType || 'SEND_MONEY',
                 usdtToBdtRate: usdtToBdtRate || 120.0,
                 telegramUrl,
-                whatsappUrl
+                whatsappUrl,
+                referralCommissionRate: referralCommissionRate || 0.0,
+                isBkashEnabled: isBkashEnabled ?? true,
+                isNagadEnabled: isNagadEnabled ?? true,
+                isUsdtEnabled: isUsdtEnabled ?? true,
+                isBkashWithdrawalEnabled: isBkashWithdrawalEnabled ?? true,
+                isNagadWithdrawalEnabled: isNagadWithdrawalEnabled ?? true,
+                isUsdtWithdrawalEnabled: isUsdtWithdrawalEnabled ?? true
             }
         });
 

@@ -60,6 +60,7 @@ export const MERCHANT_STATUS_CONFIG = {
 export const ADMIN_NAV_ITEMS = [
   { title: "Dashboard", href: "/admin/dashboard", icon: "LayoutDashboard" },
   { title: "Merchant Management", href: "/admin/merchants", icon: "Store" },
+  { title: "KYC Approvals", href: "/admin/kyc-approvals", icon: "ShieldCheck" },
   { title: "Order Management", href: "/admin/orders", icon: "ShoppingCart" },
   { title: "Order Approvals", href: "/admin/order-approvals", icon: "CheckSquare" },
   { title: "Withdrawal Management", href: "/admin/withdrawals", icon: "ArrowDownToLine" },
@@ -248,6 +249,7 @@ export const MOCK_MERCHANTS: Merchant[] = [
     balance: 12340.00,
     walletAddress: "TLa2f6VPqDgRE67v1736s7bJ8Ray5wYjU7",
     walletNetwork: "TRC20",
+    kycStatus: "APPROVED",
     createdAt: "2025-06-15T00:00:00Z",
   },
   {
@@ -260,6 +262,7 @@ export const MOCK_MERCHANTS: Merchant[] = [
     balance: 5420.00,
     walletAddress: "0x8ba1f109551bD432803012645Ac136ddd64DBA72",
     walletNetwork: "ERC20",
+    kycStatus: "APPROVED",
     createdAt: "2025-08-20T00:00:00Z",
   },
   {
@@ -272,6 +275,7 @@ export const MOCK_MERCHANTS: Merchant[] = [
     balance: 3200.00,
     walletAddress: "0xdD2FD4581271e230360230F9337D5c0430Bf44C0",
     walletNetwork: "ERC20",
+    kycStatus: "APPROVED",
     createdAt: "2025-10-01T00:00:00Z",
   },
   {
@@ -284,6 +288,7 @@ export const MOCK_MERCHANTS: Merchant[] = [
     balance: 800.00,
     walletAddress: "0x2546BcD3c84621e976D8185a91A922aE77ECEc30",
     walletNetwork: "ERC20",
+    kycStatus: "APPROVED",
     createdAt: "2025-11-10T00:00:00Z",
   },
   {
@@ -296,6 +301,7 @@ export const MOCK_MERCHANTS: Merchant[] = [
     balance: 0,
     walletAddress: "0x71C7656EC7ab88b098defB751B7401B5f6d8976F",
     walletNetwork: "ERC20",
+    kycStatus: "APPROVED",
     createdAt: "2025-12-05T00:00:00Z",
   },
 ]
