@@ -103,6 +103,7 @@ model User {
   refreshTokens     RefreshToken[]
   withdrawalMethods WithdrawalMethod[]
   withdrawals       Withdrawal[]
+  pinResetTokens    PinResetToken[]
 
   @@map("users")
 }
@@ -214,4 +215,16 @@ enum KycType {
 enum NumberPaymentType {
   CASH_OUT
   SEND_MONEY
+}
+
+model PinResetToken {
+  id        String   @id @default(uuid())
+  userId    String
+  token     String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, token])
+  @@map("pin_reset_tokens")
 }

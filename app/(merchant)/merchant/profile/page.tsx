@@ -107,10 +107,15 @@ export default function MerchantProfilePage() {
   const [pinForm, setPinForm] = React.useState({
     currentPin: "",
     newPin: "",
-    confirmPin: ""
+    confirmPin: "",
+    resetCode: ""
   })
   const [isChangingPin, setIsChangingPin] = React.useState(false)
   const [showPin, setShowPin] = React.useState(false)
+
+  // Forgot PIN state
+  const [isForgotPassword, setIsForgotPassword] = React.useState(false)
+  const [isSendingReset, setIsSendingReset] = React.useState(false)
 
   React.useEffect(() => {
     const init = async () => {
@@ -281,11 +286,67 @@ export default function MerchantProfilePage() {
 
       if (res.ok) {
         toast.success(hasPIN ? "PIN changed successfully" : "PIN set successfully")
-        setPinForm({ currentPin: "", newPin: "", confirmPin: "" })
+        setPinForm({ currentPin: "", newPin: "", confirmPin: "", resetCode: "" })
         setHasPIN(true)
       } else {
         const data = await res.json()
         toast.error(data.error || "Failed to set PIN")
+      }
+    } catch (err) {
+      toast.error("Network error")
+    } finally {
+      setIsChangingPin(false)
+    }
+  }
+
+  const handleForgotPin = async () => {
+    setIsSendingReset(true)
+    try {
+      const res = await fetch("/api/merchant/withdrawal-pin/forgot", { method: "POST" })
+      const data = await res.json()
+      if (res.ok) {
+        toast.success(data.message || "Verification code sent to your email")
+        setIsForgotPassword(true)
+        setPinForm({ currentPin: "", newPin: "", confirmPin: "", resetCode: "" })
+      } else {
+        toast.error(data.error || "Failed to send reset code")
+      }
+    } catch(err) {
+      toast.error("Network error")
+    } finally {
+      setIsSendingReset(false)
+    }
+  }
+
+  const handleResetPin = async () => {
+    if (pinForm.newPin !== pinForm.confirmPin) {
+      toast.error("PINs do not match")
+      return
+    }
+    if (pinForm.newPin.length !== 4) {
+      toast.error("PIN must be exactly 4 digits")
+      return
+    }
+    if (pinForm.resetCode.length !== 6) {
+      toast.error("Verification code must be 6 digits")
+      return
+    }
+    
+    setIsChangingPin(true)
+    try {
+      const res = await fetch("/api/merchant/withdrawal-pin/reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: pinForm.resetCode, newPin: pinForm.newPin })
+      })
+      const data = await res.json()
+      if (res.ok) {
+        toast.success(data.message || "PIN reset successfully")
+        setIsForgotPassword(false)
+        setPinForm({ currentPin: "", newPin: "", confirmPin: "", resetCode: "" })
+        setHasPIN(true)
+      } else {
+        toast.error(data.error || "Failed to reset PIN")
       }
     } catch (err) {
       toast.error("Network error")
@@ -509,24 +570,63 @@ export default function MerchantProfilePage() {
               </Button>
 
               <div className="pt-6 mt-6 border-t border-border/40 space-y-4">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-black uppercase tracking-tight text-foreground/80">
+                    {isForgotPassword ? "Reset PIN" : "Withdrawal PIN"}
+                  </h4>
+                  {hasPIN && !isForgotPassword && (
+                    <Button 
+                      variant="link" 
+                      className="h-auto p-0 text-[10px] text-primary" 
+                      onClick={handleForgotPin}
+                      disabled={isSendingReset}
+                    >
+                      {isSendingReset ? "Sending code..." : "Forgot PIN?"}
+                    </Button>
+                  )}
+                  {isForgotPassword && (
+                    <Button 
+                      variant="link" 
+                      className="h-auto p-0 text-[10px] text-muted-foreground" 
+                      onClick={() => setIsForgotPassword(false)}
+                    >
+                      Cancel Reset
+                    </Button>
+                  )}
+                </div>
+                
+                <p className="text-[10px] text-muted-foreground leading-relaxed font-semibold">
+                  {isForgotPassword 
+                    ? "Enter the 6-digit verification code sent to your email, along with your new PIN."
+                    : (hasPIN ? "A 4-digit PIN is required to authorize all withdrawal requests. You must provide your current PIN to change it." : "A 4-digit PIN is required to authorize all withdrawal requests. Please set up a PIN to enable withdrawals.")
+                  }
+                </p>
+
                 <div className="space-y-3">
-                  <h4 className="text-xs font-black uppercase tracking-tight text-foreground/80">Withdrawal PIN</h4>
-                  <p className="text-[10px] text-muted-foreground leading-relaxed font-semibold">
-                    A 4-digit PIN is required to authorize all withdrawal requests.
-                    {hasPIN ? " You must provide your current PIN to change it." : " Please set up a PIN to enable withdrawals."}
-                  </p>
-                  
-                  {hasPIN && (
+                  {isForgotPassword ? (
                     <div className="space-y-1.5">
-                      <Label className="text-[10px] font-bold text-muted-foreground uppercase">Current PIN</Label>
+                      <Label className="text-[10px] font-bold text-muted-foreground uppercase">Verification Code</Label>
                       <Input
-                        type={showPin ? "text" : "password"}
-                        maxLength={4}
+                        maxLength={6}
                         className="bg-muted/10 h-10 text-sm tracking-widest text-center font-bold"
-                        value={pinForm.currentPin}
-                        onChange={(e) => setPinForm(prev => ({ ...prev, currentPin: e.target.value.replace(/\D/g, '') }))}
+                        value={pinForm.resetCode}
+                        onChange={(e) => setPinForm(prev => ({ ...prev, resetCode: e.target.value.replace(/\D/g, '') }))}
+                        placeholder="••••••"
                       />
                     </div>
+                  ) : (
+                    hasPIN && (
+                      <div className="space-y-1.5">
+                        <Label className="text-[10px] font-bold text-muted-foreground uppercase">Current PIN</Label>
+                        <Input
+                          type={showPin ? "text" : "password"}
+                          maxLength={4}
+                          className="bg-muted/10 h-10 text-sm tracking-widest text-center font-bold"
+                          value={pinForm.currentPin}
+                          onChange={(e) => setPinForm(prev => ({ ...prev, currentPin: e.target.value.replace(/\D/g, '') }))}
+                        />
+                      </div>
+                    )
                   )}
                   
                   <div className="grid grid-cols-2 gap-3">
@@ -557,8 +657,13 @@ export default function MerchantProfilePage() {
                     </div>
                   </div>
                 </div>
-                <Button onClick={handleSavePin} variant="secondary" className="w-full font-bold text-xs h-10" disabled={isChangingPin}>
-                  {isChangingPin ? <Loader2 className="animate-spin size-4" /> : (hasPIN ? "Change PIN" : "Set PIN")}
+                <Button 
+                  onClick={isForgotPassword ? handleResetPin : handleSavePin} 
+                  variant="secondary" 
+                  className="w-full font-bold text-xs h-10" 
+                  disabled={isChangingPin}
+                >
+                  {isChangingPin ? <Loader2 className="animate-spin size-4" /> : (isForgotPassword ? "Reset PIN" : (hasPIN ? "Change PIN" : "Set PIN"))}
                 </Button>
               </div>
             </CardContent>
