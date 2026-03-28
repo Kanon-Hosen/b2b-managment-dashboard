@@ -50,6 +50,7 @@ export async function GET(request: Request) {
                         select: {
                             name: true,
                             email: true,
+                            walletQrUrl: true,
                         }
                     }
                 },
@@ -66,6 +67,7 @@ export async function GET(request: Request) {
             ...w,
             merchantName: w.merchant.name,
             merchantEmail: w.merchant.email,
+            merchantWalletQrUrl: w.merchant.walletQrUrl,
         }));
 
         const lifetimeVolume = statusAggregates.filter(s => s.status !== 'REJECTED').reduce((acc, curr) => acc + (curr._sum.amount || 0), 0);

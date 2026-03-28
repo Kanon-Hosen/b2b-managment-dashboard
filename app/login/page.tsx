@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import * as z from "zod"
-import { Eye, EyeOff, Lock, Mail, User, ArrowRight, Ticket, AlertCircle } from "lucide-react"
+import { Eye, EyeOff, Lock, Mail, User, ArrowRight, Ticket, AlertCircle, Gift } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -33,7 +33,7 @@ const registerSchema = z.object({
     .string()
     .min(8, { message: "Password must be at least 8 characters" })
     .regex(/[0-9]/, { message: "Password must contain at least one number" }),
-  referralCode: z.string().optional(),
+  referralCode: z.string().min(1, { message: "Referral code is required" }),
 })
 
 type LoginValues = z.infer<typeof loginSchema>
@@ -45,6 +45,14 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = React.useState(false)
   const [loading, setLoading] = React.useState(false)
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null)
+  const [registrationBonus, setRegistrationBonus] = React.useState<number>(0)
+
+  React.useEffect(() => {
+    fetch("/api/public/settings")
+      .then(r => r.ok ? r.json() : null)
+      .then(d => { if (d?.registrationBonus > 0) setRegistrationBonus(d.registrationBonus) })
+      .catch(() => {})
+  }, [])
 
   const loginForm = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
@@ -252,6 +260,21 @@ export default function LoginPage() {
             ) : (
               <Form {...registerForm} key="merchant-register-form">
                 <form onSubmit={registerForm.handleSubmit(onRegister)} className="space-y-4 pt-2">
+                  {registrationBonus > 0 && (
+                    <div className="rounded-xl bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950/40 dark:to-teal-950/40 border border-emerald-200 dark:border-emerald-800 p-3.5 flex items-start gap-3">
+                      <div className="size-8 rounded-full bg-emerald-500/15 flex items-center justify-center shrink-0 mt-0.5">
+                        <Gift className="size-4 text-emerald-600 dark:text-emerald-400" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-bold text-emerald-800 dark:text-emerald-300">
+                          🎁 Welcome Bonus — ৳{registrationBonus.toFixed(2)} BDT
+                        </p>
+                        <p className="text-xs text-emerald-700/80 dark:text-emerald-400/70 mt-0.5 leading-relaxed">
+                          Register and complete KYC verification to receive <strong>৳{registrationBonus.toFixed(2)} BDT</strong> credited directly to your wallet balance.
+                        </p>
+                      </div>
+                    </div>
+                  )}
                   <FormField
                     control={registerForm.control}
                     name="name"
@@ -330,7 +353,7 @@ export default function LoginPage() {
                     name="referralCode"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Referral Code (Optional)</FormLabel>
+                        <FormLabel>Referral Code</FormLabel>
                         <FormControl>
                           <div className="relative">
                             <Ticket className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />

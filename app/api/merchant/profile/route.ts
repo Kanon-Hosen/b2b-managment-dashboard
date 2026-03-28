@@ -34,6 +34,7 @@ export async function GET() {
                 kycSelfieImage: true,
                 kycSubmittedAt: true,
                 kycNotes: true,
+                registrationBonus: true,
                 orders: {
                     where: { status: "COMPLETED" },
                     select: { totalAmount: true, expectedProfit: true }
@@ -81,7 +82,7 @@ export async function GET() {
             totalOrders: orders.length,
             totalVolume: totalInvestment,
             totalProfit: totalProfit,
-            balance: totalInvestment + totalProfit + (merchantParams.referralEarnings || 0) - totalWithdrawals
+            balance: totalInvestment + totalProfit + (merchantParams.referralEarnings || 0) + (merchantParams.registrationBonus || 0) - totalWithdrawals
         };
 
         return NextResponse.json(merchant);

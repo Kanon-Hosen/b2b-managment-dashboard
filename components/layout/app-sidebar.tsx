@@ -19,6 +19,10 @@ import {
   Eye,
   MessageCircle,
   ExternalLink,
+  ShieldCheck,
+  CheckSquare,
+  PackagePlus,
+  Wallet,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
@@ -38,6 +42,10 @@ const ICON_MAP: Record<string, React.ElementType> = {
   Settings,
   User,
   Eye,
+  ShieldCheck,
+  CheckSquare,
+  PackagePlus,
+  Wallet,
 }
 
 interface NavItem {
@@ -51,6 +59,7 @@ interface AppSidebarProps {
   navItems: NavItem[]
   role: "admin" | "merchant"
   userName: string
+  userEmail?: string
 }
 
 function NavLink({
@@ -99,7 +108,7 @@ function NavLink({
   return link
 }
 
-export function AppSidebar({ navItems, role, userName }: AppSidebarProps) {
+export function AppSidebar({ navItems, role, userName, userEmail }: AppSidebarProps) {
   const pathname = usePathname()
   const [collapsed, setCollapsed] = React.useState(false)
   const [mobileOpen, setMobileOpen] = React.useState(false)
@@ -239,12 +248,12 @@ export function AppSidebar({ navItems, role, userName }: AppSidebarProps) {
           </Avatar>
           {!collapsed && (
             <div className="flex flex-1 items-center justify-between">
-              <div className="flex flex-col">
-                <span className="text-sm font-medium text-sidebar-foreground">
+              <div className="flex flex-col min-w-0">
+                <span className="text-sm font-medium text-sidebar-foreground truncate">
                   {userName}
                 </span>
-                <span className="text-[11px] text-muted-foreground capitalize">
-                  {role}
+                <span className="text-[11px] text-muted-foreground truncate">
+                  {userEmail ?? role}
                 </span>
               </div>
               <Button
@@ -313,11 +322,8 @@ export function AppSidebar({ navItems, role, userName }: AppSidebarProps) {
             </SheetContent>
           </Sheet>
         )}
-        <div className="ml-3 flex items-center gap-2 overflow-hidden">
-          <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary">
-            <span className="text-xs font-bold text-primary-foreground">{platformName.charAt(0).toUpperCase()}</span>
-          </div>
-          <span className="text-sm font-semibold text-foreground truncate">{platformName}</span>
+        <div className="ml-3 flex items-center justify-center overflow-hidden">
+          <Image src="/logo.png" alt="Logo" width={90} height={32} className="object-contain" />
         </div>
       </div>
 

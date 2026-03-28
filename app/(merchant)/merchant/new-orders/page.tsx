@@ -58,23 +58,23 @@ export default function MerchantNewOrdersPage() {
     return (
         <div className="space-y-6 pb-20">
             {kycStatus !== "APPROVED" && (
-                <Card className="border-none shadow-xl bg-gradient-to-r from-amber-500/90 to-orange-600/90 backdrop-blur-md text-white overflow-hidden rounded-3xl">
-                    <CardContent className="p-6 flex flex-col sm:flex-row items-center gap-6">
-                        <div className="size-14 rounded-2xl bg-white/20 flex items-center justify-center shrink-0 border border-white/30 skew-x-[-10deg]">
-                            <ShieldAlert className="size-7 skew-x-[10deg]" />
+                <Card className="border-none shadow-sm bg-primary/5 border border-primary/20 overflow-hidden rounded-2xl">
+                    <CardContent className="p-4 flex items-center gap-4">
+                        <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                            <ShieldAlert className="size-5 text-primary" />
                         </div>
-                        <div className="space-y-1 flex-1 text-center sm:text-left">
-                            <h2 className="text-lg font-black italic tracking-tight uppercase">Identity Verification Required</h2>
-                            <p className="text-white/80 font-bold text-xs leading-relaxed italic">
-                                Your KYC certification is currently {kycStatus === "NOT_SUBMITTED" ? "not started" : kycStatus.toLowerCase()}. Please complete your identity verification to enable order placement and profit generation.
+                        <div className="space-y-0.5 flex-1">
+                            <h2 className="text-sm font-bold tracking-tight uppercase">KYC Information</h2>
+                            <p className="text-muted-foreground font-medium text-[10px] leading-relaxed">
+                                You can currently place orders and earn profit. However, <strong>Identity Verification (KYC)</strong> will be required once you decide to withdraw your earnings.
                             </p>
                         </div>
                         <Button 
                             asChild
-                            variant="outline" 
-                            className="bg-white/10 hover:bg-white text-white hover:text-orange-700 border-white/20 font-black rounded-xl h-12 px-8"
+                            variant="link" 
+                            className="text-primary font-bold text-xs"
                         >
-                            <Link href="/merchant/kyc">START VERIFICATION</Link>
+                            <Link href="/merchant/kyc">Verify Now</Link>
                         </Button>
                     </CardContent>
                 </Card>
@@ -153,20 +153,10 @@ export default function MerchantNewOrdersPage() {
                                         </div>
                                         <Button
                                             onClick={() => handleTakeOrder(order.id)}
-                                            disabled={kycStatus !== "APPROVED"}
                                             className="rounded-full shadow-lg shadow-primary/20 hover:shadow-primary/40 hover:scale-105 active:scale-95 transition-all gap-2"
                                         >
-                                            {kycStatus === "APPROVED" ? (
-                                                <>
-                                                    Order Now
-                                                    <ArrowRight className="size-4" />
-                                                </>
-                                            ) : (
-                                                <>
-                                                    KYC Required
-                                                    <ShieldAlert className="size-4" />
-                                                </>
-                                            )}
+                                            Order Now
+                                            <ArrowRight className="size-4" />
                                         </Button>
                                     </div>
                                 </CardContent>

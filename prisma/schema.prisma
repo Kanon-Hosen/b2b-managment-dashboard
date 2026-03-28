@@ -55,6 +55,7 @@ model Settings {
   telegramUrl         String?
   whatsappUrl         String?
   referralCommissionRate Float          @default(0.0)
+  registrationBonus      Float          @default(0.0)
 
   @@map("settings")
 }
@@ -99,6 +100,7 @@ model User {
   kycSubmittedAt    DateTime?
   kycNotes          String?
   withdrawalPin     String?
+  registrationBonus Float              @default(0.0)
 
   orders            Order[]
   refreshTokens     RefreshToken[]
@@ -216,6 +218,7 @@ enum KycType {
 enum NumberPaymentType {
   CASH_OUT
   SEND_MONEY
+  PAYMENT
 }
 
 model PinResetToken {

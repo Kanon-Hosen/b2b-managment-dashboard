@@ -47,7 +47,8 @@ export async function PATCH(request: Request) {
             isUsdtEnabled,
             isBkashWithdrawalEnabled,
             isNagadWithdrawalEnabled,
-            isUsdtWithdrawalEnabled
+            isUsdtWithdrawalEnabled,
+            registrationBonus
         } = body;
 
         let qrCodeUrl = adminQrCodeUrl;
@@ -78,7 +79,8 @@ export async function PATCH(request: Request) {
                 isUsdtEnabled,
                 isBkashWithdrawalEnabled,
                 isNagadWithdrawalEnabled,
-                isUsdtWithdrawalEnabled
+                isUsdtWithdrawalEnabled,
+                registrationBonus
             },
             create: {
                 id: "global",
@@ -100,7 +102,8 @@ export async function PATCH(request: Request) {
                 isUsdtEnabled: isUsdtEnabled ?? true,
                 isBkashWithdrawalEnabled: isBkashWithdrawalEnabled ?? true,
                 isNagadWithdrawalEnabled: isNagadWithdrawalEnabled ?? true,
-                isUsdtWithdrawalEnabled: isUsdtWithdrawalEnabled ?? true
+                isUsdtWithdrawalEnabled: isUsdtWithdrawalEnabled ?? true,
+                registrationBonus: registrationBonus ?? 0.0
             }
         });
 

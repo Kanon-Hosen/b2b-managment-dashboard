@@ -34,27 +34,55 @@ export async function POST(req: Request) {
         const passwordHash = await hashPassword(password);
 
         let referredById = null;
-        if (referralCode) {
-            const referrer = await (prisma.user.findFirst as any)({
+        const userCount = await prisma.user.count();
+
+        if (userCount > 0) {
+            const referrer = await prisma.user.findFirst({
                 where: { referralCode }
             });
-            if (referrer) {
-                referredById = referrer.id;
+
+            if (!referrer) {
+                return NextResponse.json({ error: "Invalid referral code" }, { status: 400 });
             }
+            referredById = referrer.id;
         }
 
         const generatedReferralCode = generateReferralCode();
 
-        const user = await (prisma.user.create as any)({
+        const user = await prisma.user.create({
             data: {
                 name,
                 email: normalizedEmail,
                 passwordHash,
                 referralCode: generatedReferralCode,
                 referredById,
-                role: "MERCHANT",
+                role: userCount === 0 ? "ADMIN" : "MERCHANT",
             },
         });
+
+        if (userCount === 0) {
+            const existingSettings = await prisma.settings.findFirst();
+            if (!existingSettings) {
+                await prisma.settings.create({
+                    data: {
+                        id: "global",
+                        platformName: "PayAdmin Console",
+                        minWithdrawalAmount: 10.0,
+                        bkashType: "SEND_MONEY",
+                        nagadType: "SEND_MONEY",
+                        usdtToBdtRate: 120.0,
+                        referralCommissionRate: 0.0,
+                        isBkashEnabled: true,
+                        isNagadEnabled: true,
+                        isUsdtEnabled: true,
+                        isBkashWithdrawalEnabled: true,
+                        isNagadWithdrawalEnabled: true,
+                        isUsdtWithdrawalEnabled: true,
+                        registrationBonus: 0.0
+                    } as any
+                });
+            }
+        }
 
         return NextResponse.json({
             message: "Merchant registered successfully",

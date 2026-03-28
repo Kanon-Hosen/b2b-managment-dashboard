@@ -26,6 +26,7 @@ export default function MerchantOrderDetailPage() {
     const [order, setOrder] = React.useState<any | null>(null)
     const [isLoading, setIsLoading] = React.useState(true)
 
+
     const fetchOrder = React.useCallback(async () => {
         try {
             setIsLoading(true)
@@ -205,12 +206,15 @@ export default function MerchantOrderDetailPage() {
 
                                         <div className="space-y-4">
                                             <div className="space-y-2">
-                                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">USDT (TRC20) Amount</Label>
-                                                <div className="text-3xl font-black text-primary p-4 bg-background rounded-xl border border-primary/10 flex items-center justify-between group">
-                                                    <span>{order.totalAmount.toFixed(2)} USDT</span>
-                                                    <Button variant="ghost" size="icon" className="group-hover:bg-primary/10" onClick={() => copyToClipboard(order.totalAmount.toString(), "Amount")}>
-                                                        <Copy className="size-5" />
-                                                    </Button>
+                                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Payment Amount</Label>
+                                                <div className="p-4 bg-background rounded-xl border border-primary/10 space-y-2">
+                                                    <div className="text-3xl font-black text-primary flex items-center justify-between group">
+                                                        <span>৳{order.totalAmount.toLocaleString("en-BD", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                                                        <Button variant="ghost" size="icon" className="group-hover:bg-primary/10" onClick={() => copyToClipboard(order.totalAmount.toString(), "Amount")}>
+                                                            <Copy className="size-5" />
+                                                        </Button>
+                                                    </div>
+
                                                 </div>
                                             </div>
 
@@ -341,7 +345,7 @@ export default function MerchantOrderDetailPage() {
                         <CardContent className="px-6 pb-6 space-y-4">
                             <div className="flex items-center justify-between py-2 border-b border-primary/10">
                                 <span className="text-xs font-bold text-primary/60">Currency</span>
-                                <Badge className="bg-primary/20 text-primary border-none text-[8px] font-black uppercase">USDT (TRC20)</Badge>
+                                <Badge className="bg-primary/20 text-primary border-none text-[8px] font-black uppercase">BDT</Badge>
                             </div>
                             <div className="flex items-center justify-between py-2 border-b border-primary/10">
                                 <span className="text-xs font-bold text-primary/60">Priority</span>

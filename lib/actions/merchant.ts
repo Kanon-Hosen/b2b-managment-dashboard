@@ -84,7 +84,7 @@ export async function getMerchantsAction({
             ];
         }
 
-        const [merchants, total, allStats, settings] = await Promise.all([
+        const [merchants, total, allStats, settings, completedGrouped, pendingApprovalGrouped, targetedOrders] = await Promise.all([
             prisma.user.findMany({
                 where: whereClause,
                 skip,
@@ -117,17 +117,55 @@ export async function getMerchantsAction({
             ]),
             prisma.settings.findFirst({
                 select: { referralCommissionRate: true }
-            })
+            }),
+            // Completed orders grouped by merchantId
+            prisma.order.groupBy({
+                by: ['merchantId'],
+                where: { status: 'COMPLETED', merchantId: { not: null } },
+                _count: { _all: true },
+            }),
+            // Pending approval: ACTIVE orders where merchant has submitted payment
+            prisma.order.groupBy({
+                by: ['merchantId'],
+                where: {
+                    status: 'ACTIVE',
+                    merchantId: { not: null },
+                    OR: [
+                        { txId: { not: null } },
+                        { adminPaymentDetails: { not: null } },
+                    ]
+                },
+                _count: { _all: true },
+            }),
+            // Targeted but unassigned ACTIVE orders (Queue)
+            prisma.order.findMany({
+                where: { status: 'ACTIVE', merchantId: null, NOT: { allowedMerchants: { equals: [] } } },
+                select: { allowedMerchants: true },
+            }),
         ]);
 
         const [totalAll, totalWaiting, totalRegistered, totalManual, totalBlocked, totalKycPending] = allStats;
         const globalCommissionRate = settings?.referralCommissionRate || 0;
+
+        const completedMap: Record<string, number> = {};
+        completedGrouped.forEach(g => { if (g.merchantId) completedMap[g.merchantId] = g._count._all; });
+
+        const pendingApprovalMap: Record<string, number> = {};
+        pendingApprovalGrouped.forEach(g => { if (g.merchantId) pendingApprovalMap[g.merchantId] = g._count._all; });
+
+        const queueMap: Record<string, number> = {};
+        targetedOrders.forEach(o => {
+            o.allowedMerchants.forEach((mId: string) => {
+                queueMap[mId] = (queueMap[mId] || 0) + 1;
+            });
+        });
 
         return {
             merchants: merchants.map((m) => {
                 const totalInvestment = m.orders.reduce((sum, o) => sum + o.totalAmount, 0);
                 const totalProfit = m.orders.reduce((sum, o) => sum + o.expectedProfit, 0);
                 const totalWithdrawals = m.withdrawals.reduce((sum, w) => sum + w.amount, 0);
+                const referralEarnings = (m as any).referralEarnings || 0;
 
                 const { orders, withdrawals, ...userProps } = m;
                 return {
@@ -139,9 +177,12 @@ export async function getMerchantsAction({
                     totalOrders: orders.length,
                     totalVolume: totalInvestment,
                     totalProfit: totalProfit,
-                    balance: totalInvestment + totalProfit - totalWithdrawals,
+                    balance: totalInvestment + totalProfit + referralEarnings - totalWithdrawals,
                     referralCount: m._count.referrals,
                     referralEarnings: m.referralEarnings,
+                    completedCount: completedMap[m.id] || 0,
+                    pendingApprovalCount: pendingApprovalMap[m.id] || 0,
+                    queueCount: queueMap[m.id] || 0,
                     createdAt: userProps.createdAt.toISOString(),
                     kycSubmittedAt: (userProps as any).kycSubmittedAt?.toISOString() || null,
                 };

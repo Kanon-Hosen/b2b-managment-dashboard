@@ -136,16 +136,21 @@ export default function MerchantPaymentPage() {
 
     const getMethodTypeStr = (): string => {
         if (!settings) return "Send Money"
-        if (paymentMethod === "bkash") return settings.bkashType === "CASH_OUT" ? "Cash Out" : "Send Money"
-        if (paymentMethod === "nagad") return settings.nagadType === "CASH_OUT" ? "Cash Out" : "Send Money"
+        const typeMap: Record<string, string> = {
+            SEND_MONEY: "Send Money",
+            CASH_OUT: "Cash Out",
+            PAYMENT: "Payment",
+        }
+        if (paymentMethod === "bkash") return typeMap[settings.bkashType] ?? "Send Money"
+        if (paymentMethod === "nagad") return typeMap[settings.nagadType] ?? "Send Money"
         return "Send USDT"
     }
 
-    // Order values are natively in USDT based on Admin creation.
+    // Order values are in BDT (primary currency).
     const getPaymentAmount = () => {
         if (!order) return { usdtDisplay: "—", usdtRaw: "", bdtDisplay: "—", bdtRaw: "" }
-        const usdtAmount = order.totalAmount
-        const bdtAmount = usdtAmount * usdtRate
+        const bdtAmount = order.totalAmount
+        const usdtAmount = bdtAmount / usdtRate
         return {
             usdtDisplay: usdtFormat(usdtAmount),
             usdtRaw: usdtAmount.toFixed(4),
@@ -156,8 +161,8 @@ export default function MerchantPaymentPage() {
 
     const getExpectedProfitDisplay = () => {
         if (!order) return { usdt: "—", bdt: "—" }
-        const usdtProfit = order.expectedProfit
-        const bdtProfit = usdtProfit * usdtRate
+        const bdtProfit = order.expectedProfit
+        const usdtProfit = bdtProfit / usdtRate
         return {
             usdt: usdtFormat(usdtProfit),
             bdt: bdtFormat(bdtProfit)
@@ -284,7 +289,7 @@ export default function MerchantPaymentPage() {
                         <div className="w-full sm:w-px sm:h-16 bg-border/50 hidden sm:block" />
                         <div className="text-center sm:text-right shrink-0 bg-muted/30 sm:bg-transparent rounded-2xl p-4 sm:p-0 w-full sm:w-auto">
                             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Total Profit</p>
-                            <p className="font-bold text-2xl text-primary tracking-tight">{getExpectedProfitDisplay().usdt}</p>
+                            <p className="font-bold text-2xl text-primary tracking-tight">{isCrypto ? getExpectedProfitDisplay().usdt : getExpectedProfitDisplay().bdt}</p>
                         </div>
                     </div>
                 </CardContent>
@@ -405,48 +410,53 @@ export default function MerchantPaymentPage() {
                                             <div className="absolute inset-0 bg-gradient-to-r from-transparent to-muted/20 opacity-0 group-hover:opacity-100 transition-opacity" />
                                             <div className="relative z-10 space-y-1">
                                                 <span className="font-bold text-2xl tracking-tight text-foreground flex items-baseline gap-2">
-                                                    {payAmount.usdtDisplay}
+                                                    {isCrypto ? payAmount.usdtDisplay : payAmount.bdtDisplay}
                                                 </span>
-                                                {!isCrypto && (
-                                                    <p className="text-xs text-muted-foreground tracking-tight flex items-center gap-1.5">
-                                                        <span>=</span>
-                                                        <strong className="text-foreground">{payAmount.bdtDisplay}</strong>
-                                                        <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary font-medium ml-1">
-                                                            Rate ৳{usdtRate.toFixed(2)}
-                                                        </span>
-                                                    </p>
-                                                )}
                                             </div>
 
-                                            {payAmount.usdtRaw && (
-                                                <div className="relative z-10 flex flex-col gap-2 shrink-0">
-                                                    {!isCrypto && (
-                                                        <Button
-                                                            variant="secondary"
-                                                            size="sm"
-                                                            className="h-8 rounded-lg text-xs font-medium shadow-sm hover:shadow"
-                                                            onClick={() => copyText(payAmount.bdtRaw, "BDT Amount")}
-                                                        >
-                                                            <Copy className="size-3.5 mr-1.5 opacity-70" />
-                                                            Copy BDT
-                                                        </Button>
-                                                    )}
-                                                    {isCrypto && (
-                                                        <Button
-                                                            variant="secondary"
-                                                            size="sm"
-                                                            className="h-8 rounded-lg text-xs font-medium shadow-sm hover:shadow"
-                                                            onClick={() => copyText(payAmount.usdtRaw, "USDT Amount")}
-                                                        >
-                                                            <Copy className="size-3.5 mr-1.5 opacity-70" />
-                                                            Copy Amount
-                                                        </Button>
-                                                    )}
-                                                </div>
-                                            )}
+                                            <div className="relative z-10 flex flex-col gap-2 shrink-0">
+                                                <Button
+                                                    variant="secondary"
+                                                    size="sm"
+                                                    className="h-8 rounded-lg text-xs font-medium shadow-sm hover:shadow"
+                                                    onClick={() => isCrypto ? copyText(payAmount.usdtRaw, "USDT Amount") : copyText(payAmount.bdtRaw, "BDT Amount")}
+                                                >
+                                                    <Copy className="size-3.5 mr-1.5 opacity-70" />
+                                                    {isCrypto ? "Copy USDT" : "Copy BDT"}
+                                                </Button>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
+
+                                {/* Admin QR Code for crypto payments (Centered Layout) */}
+                                {isCrypto && settings?.adminQrCodeUrl && (
+                                    <div className="flex justify-center w-full pt-4 pb-2">
+                                        <div className="flex flex-col items-center gap-3 rounded-3xl border border-emerald-500/20 bg-gradient-to-b from-emerald-500/10 to-transparent p-5 sm:p-6 w-full max-w-sm">
+                                            <div className="flex items-center gap-2">
+                                                <div className="size-6 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center shrink-0">
+                                                    <Wallet className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                                                </div>
+                                                <p className="text-sm font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                                                    Scan to Pay
+                                                </p>
+                                            </div>
+                                            
+                                            <div className="relative group p-3 bg-white rounded-2xl shadow-sm border border-emerald-100">
+                                                <div className="absolute -inset-0.5 bg-gradient-to-r from-emerald-400 to-teal-500 rounded-2xl opacity-0 group-hover:opacity-20 transition duration-500 blur"></div>
+                                                <img
+                                                    src={settings.adminQrCodeUrl}
+                                                    alt="Admin crypto wallet QR code"
+                                                    className="relative w-48 h-48 object-contain rounded-xl"
+                                                />
+                                            </div>
+                                            
+                                            <p className="text-xs font-medium text-emerald-600/70 text-center px-4">
+                                                Scan with your Exchange or Wallet app to send funds instantly
+                                            </p>
+                                        </div>
+                                    </div>
+                                )}
 
                                 {/* Divider */}
                                 <div className="relative py-2">
@@ -565,10 +575,9 @@ export default function MerchantPaymentPage() {
                                 <div className="rounded-2xl bg-muted/30 p-4 border border-border/40 space-y-3">
                                     <div className="flex items-center justify-between text-sm">
                                         <span className="text-muted-foreground">Total Sent</span>
-                                        <div className="text-right">
-                                            <span className="font-semibold text-foreground">{payAmount.usdtDisplay}</span>
-                                            {!isCrypto && <span className="text-xs text-muted-foreground ml-2">({payAmount.bdtDisplay})</span>}
-                                        </div>
+                                        <span className="font-semibold text-foreground">
+                                            {isCrypto ? payAmount.usdtDisplay : payAmount.bdtDisplay}
+                                        </span>
                                     </div>
                                     <Separator className="bg-border/50" />
                                     <div className="flex items-center justify-between text-sm">
@@ -576,7 +585,9 @@ export default function MerchantPaymentPage() {
                                             <TrendingUp className="size-4 text-primary" />
                                             Expected Profit
                                         </span>
-                                        <span className="font-bold text-primary text-base">{getExpectedProfitDisplay().usdt}</span>
+                                        <span className="font-bold text-primary text-base">
+                                            {isCrypto ? getExpectedProfitDisplay().usdt : getExpectedProfitDisplay().bdt}
+                                        </span>
                                     </div>
                                 </div>
 

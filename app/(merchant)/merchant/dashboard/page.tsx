@@ -41,7 +41,7 @@ export default function MerchantDashboardPage() {
         }
         if (ordersRes.ok) {
           const orders = await ordersRes.json()
-          setMerchantOrders(orders)
+          setMerchantOrders(Array.isArray(orders) ? orders : (orders.data ?? []))
         }
         if (availableRes.ok) {
           const available = await availableRes.json()

@@ -8,7 +8,7 @@ export const registerApiSchema = z.object({
         .string()
         .min(8, "Password must be at least 8 characters")
         .regex(/[0-9]/, "Password must contain at least one number"),
-    referralCode: z.string().optional().nullable(),
+    referralCode: z.string().min(1, "Referral code is required"),
 });
 
 export const loginApiSchema = z.object({

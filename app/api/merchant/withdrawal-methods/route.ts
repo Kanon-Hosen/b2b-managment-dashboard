@@ -43,6 +43,8 @@ export async function GET() {
                 isBkashEnabled: settings?.isBkashWithdrawalEnabled ?? true,
                 isNagadEnabled: settings?.isNagadWithdrawalEnabled ?? true,
                 isUsdtEnabled: settings?.isUsdtWithdrawalEnabled ?? true,
+                minWithdrawalAmount: settings?.minWithdrawalAmount ?? 10,
+                usdtToBdtRate: settings?.usdtToBdtRate ?? 120,
             }
         });
     } catch (error) {

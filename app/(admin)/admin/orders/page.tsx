@@ -195,7 +195,14 @@ export default function AdminOrdersPage() {
     const merchant = (order as any).merchant
     // If the order has actually been claimed / assigned:
     if (merchant) {
-      return merchant.name
+      return (
+        <div className="flex flex-col">
+          <span className="font-medium text-sm text-foreground">{merchant.name}</span>
+          <span className="text-[10px] text-muted-foreground lowercase truncate max-w-[150px]">
+            {merchant.email}
+          </span>
+        </div>
+      )
       // If it has not been claimed, but is restricted to specific merchants:
     } else if (order.allowedMerchants && order.allowedMerchants.length > 0) {
       return (
@@ -253,7 +260,7 @@ export default function AdminOrdersPage() {
           <CardContent className="pt-6">
             <div className="space-y-4">
               <DataTableToolbar
-                searchPlaceholder="Search by order ID, merchant, or product..."
+                searchPlaceholder="Order ID, merchant name/email, or product..."
                 searchValue={search}
                 onSearchChange={setSearch}
                 filterValue={statusFilter}

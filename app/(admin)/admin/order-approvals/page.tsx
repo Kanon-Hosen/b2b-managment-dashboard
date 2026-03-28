@@ -147,7 +147,7 @@ export default function OrderApprovalsPage() {
             </PageHeader>
 
             <Card className="border-border/60 shadow-sm overflow-hidden">
-                <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
+                <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full" suppressHydrationWarning>
                     <div className="flex items-center justify-between border-b px-6 py-2 bg-muted/30">
                         <TabsList className="bg-transparent gap-4 h-10 p-0">
                             <TabsTrigger
@@ -213,9 +213,16 @@ export default function OrderApprovalsPage() {
                                                     <div className="font-bold text-sm tracking-tight">{order.productName}</div>
                                                 </TableCell>
                                                 <TableCell className="align-middle">
-                                                    <Badge variant="outline" className="text-[10px] bg-primary/5 text-primary border-primary/20 mb-1">
-                                                        {(order as any).merchant?.name || "Global"}
-                                                    </Badge>
+                                                    <div className="flex flex-col gap-1">
+                                                        <Badge variant="outline" className="text-[10px] bg-primary/5 text-primary border-primary/20 w-fit">
+                                                            {(order as any).merchant?.name || "Global"}
+                                                        </Badge>
+                                                        {(order as any).merchant?.email && (
+                                                            <span className="text-[10px] text-muted-foreground font-medium truncate max-w-[140px]">
+                                                                {(order as any).merchant.email}
+                                                            </span>
+                                                        )}
+                                                    </div>
                                                 </TableCell>
                                                 <TableCell className="align-middle space-y-2">
                                                     <div className="flex gap-2 items-center">
@@ -236,16 +243,7 @@ export default function OrderApprovalsPage() {
                                                 </TableCell>
                                                 <TableCell className="text-right align-middle">
                                                     <div className="font-bold text-sm text-foreground">
-                                                        {(order as any).paymentMethod === 'crypto'
-                                                            ? `$${order.totalAmount.toFixed(2)}`
-                                                            : `৳${(order.totalAmount * exchangeRate).toLocaleString("en-BD", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-                                                        }
-                                                    </div>
-                                                    <div className="text-[10px] text-muted-foreground mt-0.5 font-medium">
-                                                        {(order as any).paymentMethod === 'crypto'
-                                                            ? `৳${(order.totalAmount * exchangeRate).toLocaleString("en-BD", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-                                                            : `$${order.totalAmount.toFixed(2)}`
-                                                        }
+                                                        ৳{order.totalAmount.toLocaleString("en-BD", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                     </div>
                                                 </TableCell>
                                                 <TableCell className="text-right align-middle">
@@ -407,24 +405,8 @@ export default function OrderApprovalsPage() {
                                         <div>
                                             <div className="flex flex-col gap-1">
                                                 <p className="font-black tracking-tight text-xl text-primary">
-                                                    {(selectedOrder as any).paymentMethod === 'crypto'
-                                                        ? `$${selectedOrder.totalAmount.toFixed(2)}`
-                                                        : `৳${(selectedOrder.totalAmount * exchangeRate).toLocaleString("en-BD", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-                                                    }
+                                                    ৳{selectedOrder.totalAmount.toLocaleString("en-BD", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                 </p>
-
-                                                <div className="bg-primary/10 border border-primary/20 rounded-md p-2">
-                                                    <p className="text-xs font-bold text-primary flex items-center gap-1">
-                                                        <span>≈</span>
-                                                        {(selectedOrder as any).paymentMethod === 'crypto'
-                                                            ? `৳${(selectedOrder.totalAmount * exchangeRate).toLocaleString("en-BD", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-                                                            : `$${selectedOrder.totalAmount.toFixed(2)}`
-                                                        }
-                                                    </p>
-                                                    <p className="text-[9px] text-muted-foreground mt-0.5">
-                                                        Rate: 1 USDT = {exchangeRate} BDT
-                                                    </p>
-                                                </div>
                                             </div>
 
                                             <p className="text-xs text-muted-foreground mt-2">Please verify you received this exact amount.</p>

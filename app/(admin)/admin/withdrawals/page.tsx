@@ -58,7 +58,6 @@ import {
   Eye,
   Wallet,
   QrCode,
-  ExternalLink,
   WalletCards,
   ClockAlert,
   BadgeCheck
@@ -170,9 +169,6 @@ export default function AdminWithdrawalsPage() {
             </div>
             <div className="flex flex-col gap-1">
               <span className="text-2xl font-black">{formatCurrency(stats.lifetimeVolume)}</span>
-              <span className="text-xs text-muted-foreground font-medium">
-                ৳{(stats.lifetimeVolume * exchangeRate).toLocaleString("en-BD", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </span>
             </div>
           </CardContent>
         </Card>
@@ -185,9 +181,6 @@ export default function AdminWithdrawalsPage() {
             </div>
             <div className="flex flex-col gap-1">
               <span className="text-2xl font-black">{formatCurrency(stats.pendingVolume)}</span>
-              <span className="text-xs text-amber-600/70 font-medium">
-                ৳{(stats.pendingVolume * exchangeRate).toLocaleString("en-BD", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </span>
             </div>
           </CardContent>
         </Card>
@@ -200,9 +193,6 @@ export default function AdminWithdrawalsPage() {
             </div>
             <div className="flex flex-col gap-1">
               <span className="text-2xl font-black">{formatCurrency(stats.completedVolume)}</span>
-              <span className="text-xs text-emerald-600/70 font-medium">
-                ৳{(stats.completedVolume * exchangeRate).toLocaleString("en-BD", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </span>
             </div>
           </CardContent>
         </Card>
@@ -253,13 +243,17 @@ export default function AdminWithdrawalsPage() {
                       onClick={() => setDetailItem(w)}
                     >
                       <TableCell className="font-medium text-foreground">{w.id}</TableCell>
-                      <TableCell>{w.merchantName}</TableCell>
+                      <TableCell>
+                        <div className="flex flex-col gap-0.5">
+                          <span className="font-semibold text-sm text-foreground">{w.merchantName}</span>
+                          {w.merchantEmail && (
+                            <span className="text-[10px] text-muted-foreground truncate max-w-[140px]">{w.merchantEmail}</span>
+                          )}
+                        </div>
+                      </TableCell>
                       <TableCell>
                         <div className="flex flex-col">
                           <span className="font-semibold text-foreground">{formatCurrency(w.amount)}</span>
-                          <span className="text-[10px] text-muted-foreground font-medium">
-                            ৳{(w.amount * exchangeRate).toLocaleString("en-BD", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                          </span>
                         </div>
                       </TableCell>
                       <TableCell>
@@ -360,9 +354,6 @@ export default function AdminWithdrawalsPage() {
                 <span className="text-sm text-muted-foreground">Withdrawal Amount</span>
                 <div className="flex flex-col items-start sm:items-end">
                   <span className="text-2xl font-black tracking-tight text-primary">{formatCurrency(detailItem.amount)}</span>
-                  <span className="text-xs font-semibold text-muted-foreground">
-                    ≈ ৳{(detailItem.amount * exchangeRate).toLocaleString("en-BD", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </span>
                 </div>
               </div>
 
@@ -398,10 +389,18 @@ export default function AdminWithdrawalsPage() {
                 </div>
               </section>
 
-              <div className="flex items-center gap-2 rounded-lg bg-muted/30 border border-border/40 p-3">
-                <ExternalLink className="size-4 text-muted-foreground" />
-                <p className="text-xs text-muted-foreground">Admin can view full merchant profile for QR codes if needed.</p>
-              </div>
+                  {detailItem.methodType === "USDT" && detailItem.merchantWalletQrUrl && (
+                    <div className="flex flex-col items-center gap-2 rounded-lg border border-border/50 p-3 bg-muted/20">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1 self-start">
+                        <QrCode className="size-3" /> Merchant Wallet QR Code
+                      </p>
+                      <img
+                        src={detailItem.merchantWalletQrUrl}
+                        alt="Merchant wallet QR code"
+                        className="w-40 h-40 object-contain rounded-lg border border-border/40 bg-white p-1"
+                      />
+                    </div>
+                  )}
 
               {/* TxHash (if paid) */}
               {detailItem.txHash && (

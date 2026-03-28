@@ -39,12 +39,13 @@ export async function POST(req: Request) {
             }, { status: 403 });
         }
 
-        // Check if account is INACTIVE or REJECTED
+        // Check if account is INACTIVE, REJECTED, or BLOCKED
         const status = user.status as string;
-        if (status === "INACTIVE" || status === "REJECTED") {
-            const errorMsg = status === "INACTIVE"
-                ? "Your account is pending admin approval."
-                : "Your account registration has been rejected.";
+        if (status === "INACTIVE" || status === "REJECTED" || status === "BLOCKED") {
+            const errorMsg =
+                status === "INACTIVE" ? "Your account is pending admin approval." :
+                status === "REJECTED" ? "Your account registration has been rejected." :
+                "Your account has been blocked. Please contact support.";
             return NextResponse.json({ error: errorMsg }, { status: 403 });
         }
 

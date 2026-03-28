@@ -21,7 +21,7 @@ export async function GET() {
         // Total Received (Platform Revenue)
         const completedOrders = await prisma.order.findMany({
             where: { status: "COMPLETED" },
-            select: { totalAmount: true, expectedProfit: true, createdAt: true }
+            select: { totalAmount: true, expectedProfit: true, createdAt: true, updatedAt: true }
         });
 
         let totalRevenue = 0;
@@ -41,11 +41,11 @@ export async function GET() {
 
         const revenueChange = lastMonthRevenue === 0 ? 100 : Math.round(((currentMonthRevenue - lastMonthRevenue) / lastMonthRevenue) * 100);
 
-        // Orders metrics
-        const totalOrdersCount = await prisma.order.count();
-        const currentMonthOrders = await prisma.order.count({ where: { createdAt: { gte: startOfCurrentMonth } } });
+        // Orders metrics — count only COMPLETED orders for the dashboard stat
+        const totalOrdersCount = await prisma.order.count({ where: { status: "COMPLETED" } });
+        const currentMonthOrders = await prisma.order.count({ where: { status: "COMPLETED", updatedAt: { gte: startOfCurrentMonth } } });
         const lastMonthOrders = await prisma.order.count({
-            where: { createdAt: { gte: startOfLastMonth, lte: endOfLastMonth } }
+            where: { status: "COMPLETED", updatedAt: { gte: startOfLastMonth, lte: endOfLastMonth } }
         });
         const ordersChange = lastMonthOrders === 0 ? 100 : Math.round(((currentMonthOrders - lastMonthOrders) / lastMonthOrders) * 100);
 
@@ -62,19 +62,19 @@ export async function GET() {
         // Pending Withdrawals
         const pendingWithdrawalsCount = await prisma.withdrawal.count({ where: { status: "PENDING" } });
 
-        // Generate Chart Data (Last 7 days of revenue)
+        // Generate Chart Data (Last 7 days — based on when orders were COMPLETED i.e. updatedAt)
         const chartData = [];
         for (let i = 6; i >= 0; i--) {
             const date = new Date(now);
             date.setDate(date.getDate() - i);
             const dateString = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
-            // calculate revenue for that specific day
+            // Use updatedAt so newly approved orders appear on the correct day
             const startOfDay = new Date(date.setHours(0, 0, 0, 0));
             const endOfDay = new Date(date.setHours(23, 59, 59, 999));
 
             const dayRevenue = completedOrders
-                .filter(o => o.createdAt >= startOfDay && o.createdAt <= endOfDay)
+                .filter(o => o.updatedAt >= startOfDay && o.updatedAt <= endOfDay)
                 .reduce((sum, o) => sum + o.totalAmount, 0);
 
             chartData.push({

@@ -169,12 +169,20 @@ export default function MerchantWithdrawalsPage() {
                   return
                 }
 
-                if (parseFloat(amount) < 10) {
-                  toast.error("Minimum withdrawal amount is $10.00")
+                const selectedMethod = methods.find(m => m.id === methodId)
+                const isUsdt = selectedMethod?.type === 'USDT'
+                const rate = globalSettings?.usdtToBdtRate ?? 120
+                const bdtMin = globalSettings?.minWithdrawalAmount ?? 10
+                const minAmount = isUsdt ? bdtMin / rate : bdtMin
+                const currencySymbol = isUsdt ? '$' : '৳'
+                const currencyLabel = isUsdt ? 'USDT' : 'BDT'
+
+                if (parseFloat(amount) < minAmount) {
+                  toast.error(`Minimum withdrawal is ${currencySymbol}${minAmount.toFixed(2)} ${currencyLabel}`)
                   return
                 }
 
-                if (profile && parseFloat(amount) > profile.balance) {
+                if (profile && parseFloat(amount) > (isUsdt ? profile.balance / rate : profile.balance)) {
                   toast.error("Insufficient balance for this withdrawal.")
                   return
                 }
@@ -202,34 +210,55 @@ export default function MerchantWithdrawalsPage() {
                 }
               }}
             >
-              <div className="space-y-2">
-                <div className="flex justify-between items-end">
-                  <Label htmlFor="wd-amount" className="font-bold">Withdrawal Amount (USDT)</Label>
-                  {profile && (
-                    <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-widest">
-                      Available: {formatCurrency(profile.balance)}
-                    </span>
-                  )}
-                </div>
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-muted-foreground">
-                    $
-                  </span>
-                  <Input
-                    id="wd-amount"
-                    name="amount"
-                    type="number"
-                    placeholder="10.00"
-                    step="0.01"
-                    min="10"
-                    className="pl-7 font-bold text-lg h-12"
-                    required
-                  />
-                </div>
-                <p className="text-[10px] uppercase text-muted-foreground flex items-center gap-1 font-semibold">
-                  * Minimum withdrawal $10.00
-                </p>
-              </div>
+              {(() => {
+                const selectedMethod = methods.find(m => m.id === selectedMethodId)
+                const isUsdt = selectedMethod?.type === 'USDT'
+                const rate = globalSettings?.usdtToBdtRate ?? 120
+                const bdtMin = globalSettings?.minWithdrawalAmount ?? 10
+                const minAmount = isUsdt ? bdtMin / rate : bdtMin
+                const currencySymbol = isUsdt ? '$' : '৳'
+                const currencyLabel = isUsdt ? 'USDT' : 'BDT'
+                const bdtBalance = profile?.balance ?? 0
+                const usdtBalance = bdtBalance / rate
+                return (
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-end">
+                      <Label htmlFor="wd-amount" className="font-bold">Withdrawal Amount ({currencyLabel})</Label>
+                      {profile && (
+                        <div className="text-right">
+                          <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-widest block">
+                            Available: {formatCurrency(bdtBalance)}
+                          </span>
+                          {isUsdt && (
+                            <span className="text-[10px] font-bold text-primary uppercase tracking-widest block">
+                              ≈ ${usdtBalance.toFixed(2)} USDT
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-muted-foreground">
+                        {currencySymbol}
+                      </span>
+                      <Input
+                        id="wd-amount"
+                        name="amount"
+                        type="number"
+                        placeholder={minAmount.toFixed(2)}
+                        step="0.01"
+                        min={minAmount}
+                        className="pl-7 font-bold text-lg h-12"
+                        required
+                      />
+                    </div>
+                    <p className="text-[10px] uppercase text-muted-foreground flex items-center gap-1 font-semibold">
+                      * Minimum withdrawal {currencySymbol}{minAmount.toFixed(2)}
+                      {isUsdt && <span className="text-muted-foreground/60">(≈ ৳{bdtMin.toFixed(2)} BDT)</span>}
+                    </p>
+                  </div>
+                )
+              })()}
 
               <div className="space-y-2">
                 <Label htmlFor="wd-method" className="font-bold">Destination Method</Label>

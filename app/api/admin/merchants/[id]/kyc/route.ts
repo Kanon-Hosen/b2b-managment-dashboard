@@ -21,13 +21,29 @@ export async function PATCH(
             return NextResponse.json({ error: "Invalid status" }, { status: 400 });
         }
 
-        const updatedUser = await prisma.user.update({
+        // If approving KYC, credit the registration bonus (only once, idempotent)
+        let bonusToCredit = 0;
+        if (status === "APPROVED") {
+            const [settings, merchant] = await Promise.all([
+                prisma.settings.findFirst(),
+                prisma.user.findUnique({ where: { id }, select: { registrationBonus: true } })
+            ]);
+            if (
+                settings?.registrationBonus &&
+                settings.registrationBonus > 0 &&
+                (merchant?.registrationBonus ?? 0) === 0
+            ) {
+                bonusToCredit = settings.registrationBonus;
+            }
+        }
+
+        const updatedUser = await (prisma.user.update as any)({
             where: { id },
             data: {
                 kycStatus: status,
                 kycNotes: notes || null,
-                // If KYC is approved, set merchant status to ACTIVE if it was INACTIVE
                 status: status === "APPROVED" ? "ACTIVE" : undefined,
+                ...(bonusToCredit > 0 && { registrationBonus: bonusToCredit }),
             },
         });
 

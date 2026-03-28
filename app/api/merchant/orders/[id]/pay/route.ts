@@ -27,9 +27,6 @@ export async function POST(
             select: { kycStatus: true }
         });
 
-        if (user?.kycStatus !== "APPROVED") {
-            return NextResponse.json({ error: "Identity verification (KYC) is required to perform this action" }, { status: 403 });
-        }
 
         const settings = await prisma.settings.findFirst();
         

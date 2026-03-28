@@ -40,8 +40,13 @@ export async function POST(req: Request) {
         }
 
         const withdrawalAmount = Math.round(parseFloat(amount) * 100) / 100;
-        if (isNaN(withdrawalAmount) || withdrawalAmount < 10) {
-            return NextResponse.json({ error: "Minimum withdrawal amount is $10.00" }, { status: 400 });
+
+        // Fetch the dynamic minimum from admin settings
+        const globalSettings = await prisma.settings.findFirst();
+        const minWithdrawal = globalSettings?.minWithdrawalAmount ?? 10;
+
+        if (isNaN(withdrawalAmount) || withdrawalAmount < minWithdrawal) {
+            return NextResponse.json({ error: `Minimum withdrawal amount is ৳${minWithdrawal.toFixed(2)}` }, { status: 400 });
         }
 
         const user = await prisma.user.findUnique({
@@ -113,19 +118,25 @@ export async function POST(req: Request) {
 
         // Execute dynamic balance check and withdrawal creation natively inside an ACID transaction to prevent concurrent double-spend
         const withdrawal = await prisma.$transaction(async (tx) => {
-            const merchantOrders = await tx.order.findMany({
-                where: { merchantId: session.userId, status: "COMPLETED" },
-                select: { totalAmount: true, expectedProfit: true }
-            });
-
-            const merchantWithdrawals = await tx.withdrawal.findMany({
-                where: { merchantId: session.userId, status: { in: ["PENDING", "APPROVED", "COMPLETED"] } },
-                select: { amount: true }
-            });
+            const [merchantOrders, merchantWithdrawals, merchantUser] = await Promise.all([
+                tx.order.findMany({
+                    where: { merchantId: session.userId, status: "COMPLETED" },
+                    select: { totalAmount: true, expectedProfit: true }
+                }),
+                tx.withdrawal.findMany({
+                    where: { merchantId: session.userId, status: { in: ["PENDING", "APPROVED", "COMPLETED"] } },
+                    select: { amount: true }
+                }),
+                tx.user.findUnique({
+                    where: { id: session.userId },
+                    select: { referralEarnings: true, registrationBonus: true }
+                })
+            ]);
 
             const totalEarned = merchantOrders.reduce((sum, o) => sum + o.totalAmount + o.expectedProfit, 0);
             const totalWithdrawnAndPending = merchantWithdrawals.reduce((sum, w) => sum + w.amount, 0);
-            const derivedBalance = Math.round((totalEarned - totalWithdrawnAndPending) * 100) / 100;
+            const bonusBalance = (merchantUser?.referralEarnings || 0) + (merchantUser?.registrationBonus || 0);
+            const derivedBalance = Math.round((totalEarned + bonusBalance - totalWithdrawnAndPending) * 100) / 100;
 
             if (derivedBalance < withdrawalAmount) {
                 throw new Error("Insufficient balance");
@@ -146,6 +157,10 @@ export async function POST(req: Request) {
         return NextResponse.json(withdrawal);
     } catch (error) {
         console.error("Create withdrawal error:", error);
+        // Surface known business-logic errors to the client with proper status codes
+        if (error instanceof Error && error.message === "Insufficient balance") {
+            return NextResponse.json({ error: "Insufficient balance" }, { status: 400 });
+        }
         return NextResponse.json({ error: "Internal server error" }, { status: 500 });
     }
 }

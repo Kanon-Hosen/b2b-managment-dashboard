@@ -113,7 +113,10 @@ export async function GET(request: Request) {
                     { productName: { contains: search, mode: 'insensitive' } },
                     {
                         merchant: {
-                            name: { contains: search, mode: 'insensitive' }
+                            OR: [
+                                { name: { contains: search, mode: 'insensitive' } },
+                                { email: { contains: search, mode: 'insensitive' } }
+                            ]
                         }
                     }
                 ]

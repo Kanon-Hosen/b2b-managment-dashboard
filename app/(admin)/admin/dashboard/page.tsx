@@ -31,7 +31,7 @@ export default function AdminDashboardPage() {
       try {
         const [statsRes, ordersRes] = await Promise.all([
           fetch("/api/admin/dashboard"),
-          fetch("/api/admin/orders")
+          fetch("/api/admin/orders?status=ACTIVE&limit=8")
         ])
 
         if (statsRes.ok) {
@@ -44,7 +44,7 @@ export default function AdminDashboardPage() {
         if (ordersRes.ok) {
           const response = await ordersRes.json()
           const ordersArray = Array.isArray(response) ? response : (response.data || [])
-          setRecentOrders(ordersArray.slice(0, 8)) // Get a slightly deeper list for the bento box
+          setRecentOrders(ordersArray.slice(0, 8))
         }
       } catch (error) {
         console.error("Dashboard mount error:", error)
@@ -78,7 +78,7 @@ export default function AdminDashboardPage() {
               Manage Merchants
             </Button>
           </Link>
-          <Link href="/admin/payment-approvals">
+          <Link href="/admin/order-approvals">
             <Button className="gap-2 rounded-full shadow-lg shadow-primary/20 hover:shadow-primary/40 hover:-translate-y-0.5 transition-all">
               <Activity className="size-4" />
               Review Approvals
@@ -134,9 +134,18 @@ export default function AdminDashboardPage() {
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                 <defs>
+                  {/* Colorful fill gradient */}
                   <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
+                    <stop offset="0%" stopColor="#8b5cf6" stopOpacity={0.5} />
+                    <stop offset="40%" stopColor="#6366f1" stopOpacity={0.3} />
+                    <stop offset="100%" stopColor="#06b6d4" stopOpacity={0.05} />
+                  </linearGradient>
+                  {/* Colorful line gradient (left to right) */}
+                  <linearGradient id="strokeRevenue" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stopColor="#a855f7" />
+                    <stop offset="40%" stopColor="#6366f1" />
+                    <stop offset="70%" stopColor="#3b82f6" />
+                    <stop offset="100%" stopColor="#06b6d4" />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.5} />
@@ -151,26 +160,28 @@ export default function AdminDashboardPage() {
                   axisLine={false}
                   tickLine={false}
                   tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}
-                  tickFormatter={(value) => `$${value}`}
+                  tickFormatter={(value) => `৳${value}`}
                   dx={-10}
                 />
                 <Tooltip
                   contentStyle={{
                     backgroundColor: 'white',
-                    borderRadius: '8px',
-                    border: '1px solid hsl(var(--border))',
-                    boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)'
+                    borderRadius: '10px',
+                    border: '1px solid #e5e7eb',
+                    boxShadow: '0 8px 24px -4px rgb(99 102 241 / 0.2)',
                   }}
-                  itemStyle={{ color: 'hsl(var(--primary))', fontWeight: 'bold' }}
+                  itemStyle={{ color: '#6366f1', fontWeight: 'bold' }}
                   formatter={(value: number) => [formatCurrency(value), 'Revenue']}
                 />
                 <Area
                   type="monotone"
                   dataKey="revenue"
-                  stroke="hsl(var(--primary))"
+                  stroke="url(#strokeRevenue)"
                   strokeWidth={3}
                   fillOpacity={1}
                   fill="url(#colorRevenue)"
+                  dot={{ fill: '#6366f1', strokeWidth: 2, r: 4, stroke: '#fff' }}
+                  activeDot={{ r: 6, fill: '#a855f7', stroke: '#fff', strokeWidth: 2 }}
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -188,28 +199,41 @@ export default function AdminDashboardPage() {
               Live Order Stream
             </CardTitle>
           </CardHeader>
-          <CardContent className="flex-1 overflow-auto flex flex-col gap-3 py-4">
+          <CardContent className="flex-1 overflow-auto flex flex-col gap-2 py-3 px-3">
             {recentOrders.length > 0 ? (
-              recentOrders.map((order: any) => (
-                <div key={order.id} className="p-3 rounded-xl border border-border/60 bg-muted/10 hover:bg-muted/30 transition-colors flex items-center justify-between group">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-primary/10 rounded-full text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors transition-all duration-300">
-                      <ShoppingCart className="size-4" />
+              recentOrders.map((order: any, index: number) => {
+                const colors = [
+                  { bg: 'bg-emerald-500/10', border: 'border-emerald-500/30', dot: 'bg-emerald-500', icon: 'bg-emerald-500/20 text-emerald-600', amount: 'text-emerald-600' },
+                  { bg: 'bg-indigo-500/10', border: 'border-indigo-500/30', dot: 'bg-indigo-500', icon: 'bg-indigo-500/20 text-indigo-600', amount: 'text-indigo-600' },
+                  { bg: 'bg-violet-500/10', border: 'border-violet-500/30', dot: 'bg-violet-500', icon: 'bg-violet-500/20 text-violet-600', amount: 'text-violet-600' },
+                  { bg: 'bg-sky-500/10', border: 'border-sky-500/30', dot: 'bg-sky-500', icon: 'bg-sky-500/20 text-sky-600', amount: 'text-sky-600' },
+                  { bg: 'bg-rose-500/10', border: 'border-rose-500/30', dot: 'bg-rose-500', icon: 'bg-rose-500/20 text-rose-600', amount: 'text-rose-600' },
+                ]
+                const c = colors[index % colors.length]
+                return (
+                  <div key={order.id} className={`p-3 rounded-xl border ${c.border} ${c.bg} hover:brightness-95 transition-all flex items-center justify-between group`}>
+                    <div className="flex items-center gap-2.5">
+                      <div className={`p-2 ${c.icon} rounded-full transition-all duration-300`}>
+                        <ShoppingCart className="size-3.5" />
+                      </div>
+                      <div>
+                        <p className="font-bold text-xs line-clamp-1 leading-tight">{order.productName}</p>
+                        <div className="flex items-center gap-1.5 mt-0.5">
+                          <span className={`size-1.5 rounded-full ${c.dot} animate-pulse`}></span>
+                          <p className="text-[9px] text-muted-foreground uppercase font-black tracking-wider">{order.merchant?.name || 'Unclaimed'}</p>
+                        </div>
+                      </div>
                     </div>
-                    <div>
-                      <p className="font-semibold text-sm line-clamp-1">{order.productName}</p>
-                      <p className="text-[10px] text-muted-foreground uppercase font-black">{order.merchant?.name || 'Unclaimed'}</p>
+                    <div className="text-right shrink-0">
+                      <p className={`font-black text-xs ${c.amount}`}>{formatCurrency(order.totalAmount)}</p>
+                      <p className="text-[8px] font-black text-muted-foreground uppercase tracking-widest mt-0.5">ACTIVE</p>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <p className="font-bold text-sm text-foreground">{formatCurrency(order.totalAmount)}</p>
-                    <p className="text-[9px] font-black text-muted-foreground uppercase">{order.status}</p>
-                  </div>
-                </div>
-              ))
+                )
+              })
             ) : (
               <div className="flex flex-col items-center justify-center p-6 text-center h-full border border-dashed rounded-xl bg-muted/5">
-                <p className="text-sm font-semibold mb-1 text-muted-foreground">No recent orders</p>
+                <p className="text-sm font-semibold mb-1 text-muted-foreground">No active orders</p>
               </div>
             )}
             <Link href="/admin/orders" className="w-full mt-auto pt-2">
@@ -253,15 +277,15 @@ export default function AdminDashboardPage() {
                       <div className="text-center px-4 border-r border-border/60 last:border-none">
                         <p className="text-[10px] text-muted-foreground uppercase font-black mb-1">Fulfillment</p>
                         <div className="flex items-center gap-1.5 justify-center">
-                           <span className="size-1.5 rounded-full bg-emerald-500"></span>
-                           <span className="font-black text-sm">{m.completedCount}</span>
+                          <span className="size-1.5 rounded-full bg-emerald-500"></span>
+                          <span className="font-black text-sm">{m.completedCount}</span>
                         </div>
                       </div>
                       <div className="text-center px-4">
                         <p className="text-[10px] text-muted-foreground uppercase font-black mb-1">Targeted Queue</p>
                         <div className="flex items-center gap-1.5 justify-center">
-                           <span className={`size-1.5 rounded-full ${m.pendingCount > 0 ? 'bg-indigo-500 animate-pulse' : 'bg-slate-300'}`}></span>
-                           <span className="font-black text-sm">{m.pendingCount}</span>
+                          <span className={`size-1.5 rounded-full ${m.pendingCount > 0 ? 'bg-indigo-500 animate-pulse' : 'bg-slate-300'}`}></span>
+                          <span className="font-black text-sm">{m.pendingCount}</span>
                         </div>
                       </div>
                     </div>

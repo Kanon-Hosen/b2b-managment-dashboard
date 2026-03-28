@@ -32,6 +32,7 @@ export default function AdminOrderDetailPage() {
     const [order, setOrder] = React.useState<any | null>(null)
     const [isLoading, setIsLoading] = React.useState(true)
 
+
     const fetchOrder = React.useCallback(async () => {
         try {
             setIsLoading(true)
@@ -269,7 +270,6 @@ export default function AdminOrderDetailPage() {
                             <p className="text-3xl font-black tracking-tight drop-shadow-sm">{formatCurrency(order.expectedProfit)}</p>
                             <div className="mt-4 flex flex-wrap justify-center gap-1.5">
                                 <Badge className="bg-white/20 hover:bg-white/30 border-none text-[10px] font-black px-2">{order.profitPercentage}% Markup</Badge>
-                                <Badge className="bg-white/20 hover:bg-white/30 border-none text-[10px] font-black px-2">USDT</Badge>
                             </div>
                         </div>
                     </Card>

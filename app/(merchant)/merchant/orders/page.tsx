@@ -43,7 +43,7 @@ export default function MerchantOrdersPage() {
       const res = await fetch("/api/merchant/orders")
       if (res.ok) {
         const data = await res.json()
-        setMyOrders(data)
+        setMyOrders(Array.isArray(data) ? data : (data.data ?? []))
       }
     } catch (error) {
       console.error("Failed to fetch my orders:", error)

@@ -54,7 +54,7 @@ export async function GET() {
                 pendingEarnings += (order.totalAmount + order.expectedProfit);
             }
         });
-        
+
         // Include referral earnings in total earnings
         totalEarnings += referralEarningsAmount;
 

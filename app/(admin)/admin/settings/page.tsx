@@ -58,7 +58,8 @@ import {
   Bitcoin,
   ArrowDownToLine,
   ArrowUpFromLine,
-  Save
+  Save,
+  Ticket
 } from "lucide-react"
 
 // ─── static data ─────────────────────────────────────────────────────────────
@@ -93,6 +94,7 @@ export default function AdminSettingsPage() {
   const [referralCommissionRate, setReferralCommissionRate] = React.useState<string>("0")
   const [platformName, setPlatformName] = React.useState("Merchant Platform")
   const [minWithdrawalAmount, setMinWithdrawalAmount] = React.useState("10")
+  const [registrationBonus, setRegistrationBonus] = React.useState("0")
   const [telegramUrl, setTelegramUrl] = React.useState("")
   const [whatsappUrl, setWhatsappUrl] = React.useState("")
   const [copied, setCopied] = React.useState(false)
@@ -123,6 +125,7 @@ export default function AdminSettingsPage() {
           if (data.referralCommissionRate !== undefined) setReferralCommissionRate(data.referralCommissionRate.toString())
           if (data.platformName) setPlatformName(data.platformName)
           if (data.minWithdrawalAmount) setMinWithdrawalAmount(data.minWithdrawalAmount.toString())
+          if (data.registrationBonus !== undefined) setRegistrationBonus(data.registrationBonus.toString())
           if (data.telegramUrl) setTelegramUrl(data.telegramUrl)
           if (data.whatsappUrl) setWhatsappUrl(data.whatsappUrl)
           if (data.adminQrCodeUrl) setQrPreview(data.adminQrCodeUrl)
@@ -162,7 +165,37 @@ export default function AdminSettingsPage() {
     if (file) {
       setQrFileName(file.name)
       const reader = new FileReader()
-      reader.onload = (ev) => setQrPreview(ev.target?.result as string)
+      reader.onload = (ev) => {
+        const img = new Image()
+        img.onload = () => {
+          const canvas = document.createElement("canvas")
+          const MAX_WIDTH = 800
+          const MAX_HEIGHT = 800
+          let width = img.width
+          let height = img.height
+
+          if (width > height) {
+            if (width > MAX_WIDTH) {
+              height *= MAX_WIDTH / width
+              width = MAX_WIDTH
+            }
+          } else {
+            if (height > MAX_HEIGHT) {
+              width *= MAX_HEIGHT / height
+              height = MAX_HEIGHT
+            }
+          }
+          canvas.width = width
+          canvas.height = height
+          const ctx = canvas.getContext("2d")
+          ctx?.drawImage(img, 0, 0, width, height)
+          
+          // Compress the image aggressively to bypass NextJS body limits
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.7)
+          setQrPreview(dataUrl)
+        }
+        img.src = ev.target?.result as string
+      }
       reader.readAsDataURL(file)
     }
   }
@@ -308,7 +341,7 @@ export default function AdminSettingsPage() {
                 <div className="space-y-2">
                   <Label htmlFor="usdtRate" className="flex items-center gap-1.5 text-sm font-medium">
                     <TrendingUp className="size-3.5 text-muted-foreground" />
-                    Daily USDT to BDT Rate
+                    Exchange Rate (1 USDT = ? BDT)
                   </Label>
                   <div className="relative">
                     <Input id="usdtRate" type="number" step="0.01" min="1" value={usdtRate} onChange={(e) => setUsdtRate(e.target.value)} className="bg-background h-10 pl-8" />
@@ -408,6 +441,7 @@ export default function AdminSettingsPage() {
                         <SelectContent>
                           <SelectItem value="SEND_MONEY">Send Money</SelectItem>
                           <SelectItem value="CASH_OUT">Cash Out</SelectItem>
+                          <SelectItem value="PAYMENT">Payment</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -438,6 +472,7 @@ export default function AdminSettingsPage() {
                         <SelectContent>
                           <SelectItem value="SEND_MONEY">Send Money</SelectItem>
                           <SelectItem value="CASH_OUT">Cash Out</SelectItem>
+                          <SelectItem value="PAYMENT">Payment</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -516,6 +551,7 @@ export default function AdminSettingsPage() {
                        headers: { "Content-Type": "application/json" },
                        body: JSON.stringify({
                          minWithdrawalAmount: parseFloat(minWithdrawalAmount),
+                         registrationBonus: parseFloat(registrationBonus) || 0,
                          adminWalletCurrency: currency,
                          adminWalletAddress: walletAddress,
                          bkashNumber,
@@ -600,7 +636,7 @@ export default function AdminSettingsPage() {
                   </Label>
                   <div className="relative">
                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <span className="text-muted-foreground font-medium text-sm">$</span>
+                      <span className="text-muted-foreground font-medium text-sm">৳</span>
                     </div>
                     <Input
                       id="minWithdrawalAmount"
@@ -614,6 +650,28 @@ export default function AdminSettingsPage() {
                     />
                   </div>
                   <p className="text-[11px] text-muted-foreground">Lowest allowed request for merchant cashout</p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="registrationBonus" className="flex items-center gap-1.5 text-sm font-medium">
+                    <Ticket className="size-3.5 text-muted-foreground" />
+                    Registration Bonus (BDT)
+                  </Label>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <span className="text-muted-foreground font-medium text-sm">৳</span>
+                    </div>
+                    <Input
+                      id="registrationBonus"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={registrationBonus}
+                      onChange={(e) => setRegistrationBonus(e.target.value)}
+                      placeholder="0.00"
+                      className="pl-8 bg-background h-10"
+                    />
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">Bonus credited to merchant wallet after KYC approval. Set 0 to disable.</p>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="referralCommissionRate" className="flex items-center gap-1.5 text-sm font-medium">
@@ -730,6 +788,7 @@ export default function AdminSettingsPage() {
                        body: JSON.stringify({
                          platformName,
                          minWithdrawalAmount: parseFloat(minWithdrawalAmount),
+                         registrationBonus: parseFloat(registrationBonus) || 0,
                          adminWalletCurrency: currency,
                          adminWalletAddress: walletAddress,
                          bkashNumber,
@@ -797,7 +856,7 @@ export default function AdminSettingsPage() {
                   <Input
                     id="currentPassword"
                     type={showPw.current ? "text" : "password"}
-                    placeholder="\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"
+                    placeholder="Enter your current password"
                     value={pwFields.current}
                     onChange={(e) => setPwFields((p) => ({ ...p, current: e.target.value }))}
                     className="bg-background pl-9 pr-10 h-10"
@@ -821,7 +880,7 @@ export default function AdminSettingsPage() {
                     <Input
                       id="newPassword"
                       type={showPw.next ? "text" : "password"}
-                      placeholder="\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"
+                      placeholder="Enter new password"
                       value={pwFields.next}
                       onChange={(e) => setPwFields((p) => ({ ...p, next: e.target.value }))}
                       className="bg-background pl-9 pr-10 h-10"
@@ -842,7 +901,7 @@ export default function AdminSettingsPage() {
                     <Input
                       id="confirmPassword"
                       type={showPw.confirm ? "text" : "password"}
-                      placeholder="\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"
+                      placeholder="Re-enter new password"
                       value={pwFields.confirm}
                       onChange={(e) => setPwFields((p) => ({ ...p, confirm: e.target.value }))}
                       className="bg-background pl-9 pr-10 h-10"
@@ -915,14 +974,38 @@ export default function AdminSettingsPage() {
                <Button
                  size="sm"
                  className="flex-1 sm:flex-none shadow-md"
-                 disabled={pw.length < 8 || pwFields.next !== pwFields.confirm || !/[A-Z]/.test(pw) || !/[0-9!@#$%^&*]/.test(pw)}
-                 onClick={() => {
-                    toast.success("Password updated successfully");
-                    setPwFields({ current: "", next: "", confirm: "" });
+                 disabled={isSaving || !pwFields.current || pw.length < 8 || pwFields.next !== pwFields.confirm || !/[A-Z]/.test(pw) || !/[0-9!@#$%^&*]/.test(pw)}
+                 onClick={async () => {
+                    if (!pwFields.current) { toast.error("Please enter your current password"); return; }
+                    if (pwFields.next !== pwFields.confirm) { toast.error("New passwords do not match"); return; }
+                    if (pw.length < 8) { toast.error("New password must be at least 8 characters"); return; }
+
+                    setIsSaving(true);
+                    try {
+                      const res = await fetch("/api/auth/change-password", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          currentPassword: pwFields.current,
+                          newPassword: pwFields.next,
+                        }),
+                      });
+                      const data = await res.json();
+                      if (res.ok) {
+                        toast.success("Password updated successfully");
+                        setPwFields({ current: "", next: "", confirm: "" });
+                      } else {
+                        toast.error(data.error || "Failed to update password");
+                      }
+                    } catch {
+                      toast.error("Network error. Please try again.");
+                    } finally {
+                      setIsSaving(false);
+                    }
                  }}
                >
                  <Lock className="size-3.5 mr-1.5" />
-                 Update Security Credentials
+                 {isSaving ? "Updating..." : "Update Password"}
                </Button>
              </div>
           </div>

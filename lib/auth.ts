@@ -66,10 +66,9 @@ export async function createSession(userId: string, role: string) {
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + REFRESH_TOKEN_EXPIRES_DAYS);
 
-    const refreshTokenModel = (prisma as any).refreshToken;
+    const refreshTokenModel = prisma.refreshToken;
 
     if (!refreshTokenModel) {
-        console.error("PRISMA MODELS AT RUNTIME:", Object.keys(prisma).filter(k => !k.startsWith("_")));
         throw new Error("RefreshToken model not found on prisma client");
     }
 
@@ -105,10 +104,9 @@ export async function createSession(userId: string, role: string) {
 
 export async function refreshSession(tokenValue: string) {
     // 1. Find and validate the refresh token
-    const refreshTokenModel = (prisma as any).refreshToken;
-    if (!refreshTokenModel) return null;
+    if (!prisma.refreshToken) return null;
 
-    const storedToken = await refreshTokenModel.findUnique({
+    const storedToken = await prisma.refreshToken.findUnique({
         where: { token: tokenValue },
         include: { user: true },
     });
@@ -123,16 +121,15 @@ export async function refreshSession(tokenValue: string) {
     expiresAt.setDate(expiresAt.getDate() + REFRESH_TOKEN_EXPIRES_DAYS);
 
     // Update in a transaction
-    const refreshTokenModelInTx = (prisma as any).refreshToken;
     const [newToken] = await prisma.$transaction([
-        refreshTokenModelInTx.create({
+        prisma.refreshToken.create({
             data: {
                 token: newRefreshTokenValue,
                 userId: storedToken.userId,
                 expiresAt,
             }
         }),
-        refreshTokenModelInTx.update({
+        prisma.refreshToken.update({
             where: { id: storedToken.id },
             data: {
                 revokedAt: new Date(),
@@ -174,9 +171,8 @@ export async function removeAuthSession() {
     const refreshToken = cookieStore.get(REFRESH_TOKEN_COOKIE)?.value;
 
     if (refreshToken) {
-        const refreshTokenModelOnRemove = (prisma as any).refreshToken;
-        if (refreshTokenModelOnRemove) {
-            await refreshTokenModelOnRemove.updateMany({
+        if (prisma.refreshToken) {
+            await prisma.refreshToken.updateMany({
                 where: { token: refreshToken },
                 data: { revokedAt: new Date() }
             });

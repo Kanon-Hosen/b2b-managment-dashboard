@@ -326,91 +326,109 @@ export default function AdminMerchantsPage() {
               </div>
             ) : (
               <Table>
-                <TableHeader className="bg-muted/30">
-                  <TableRow className="hover:bg-transparent">
-                    <TableHead className="font-black text-[10px] uppercase tracking-wider h-11">Merchant Info</TableHead>
-                    <TableHead className="font-black text-[10px] uppercase tracking-wider h-11">Status</TableHead>
-                    <TableHead className="font-black text-[10px] uppercase tracking-wider h-11">Identity</TableHead>
-                    <TableHead className="font-black text-[10px] uppercase tracking-wider h-11 text-center">Team Size</TableHead>
-                    <TableHead className="font-black text-[10px] uppercase tracking-wider h-11">Commission</TableHead>
-                    <TableHead className="font-black text-[10px] uppercase tracking-wider h-11">Ref. Earnings</TableHead>
-                    <TableHead className="font-black text-[10px] uppercase tracking-wider h-11">Trading Activity</TableHead>
-                    <TableHead className="font-black text-[10px] uppercase tracking-wider h-11">Net Profit</TableHead>
-                    <TableHead className="font-black text-[10px] uppercase tracking-wider h-11 text-right">Balance</TableHead>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent border-border/50 bg-muted/20">
+                    <TableHead className="text-xs font-bold uppercase tracking-wide h-11 pl-4 min-w-[220px]">Merchant</TableHead>
+                    <TableHead className="text-xs font-bold uppercase tracking-wide h-11 min-w-[130px]">Status</TableHead>
+                    <TableHead className="text-xs font-bold uppercase tracking-wide h-11 min-w-[140px]">Referral</TableHead>
+                    <TableHead className="text-xs font-bold uppercase tracking-wide h-11 min-w-[52px] text-center text-emerald-700">Done</TableHead>
+                    <TableHead className="text-xs font-bold uppercase tracking-wide h-11 min-w-[64px] text-center text-amber-600">Review</TableHead>
+                    <TableHead className="text-xs font-bold uppercase tracking-wide h-11 min-w-[56px] text-center text-indigo-700">Queue</TableHead>
+                    <TableHead className="text-xs font-bold uppercase tracking-wide h-11 min-w-[120px]">Investment</TableHead>
+                    <TableHead className="text-xs font-bold uppercase tracking-wide h-11 min-w-[110px] text-emerald-700">Profit</TableHead>
+                    <TableHead className="text-xs font-bold uppercase tracking-wide h-11 min-w-[120px] text-right pr-4">Balance</TableHead>
                     <TableHead className="w-10 h-11" />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {merchants.map((merchant) => (
-                    <TableRow key={merchant.id} className="group transition-colors">
-                      <TableCell>
+                    <TableRow key={merchant.id} className="group border-border/40 hover:bg-muted/20 transition-colors">
+
+                      {/* Merchant name + email */}
+                      <TableCell className="py-4 pl-4">
                         <div className="flex items-center gap-3">
-                          <Avatar className="size-9 rounded-lg border border-border/60">
-                            <AvatarFallback className="bg-primary/5 text-primary text-xs font-black rounded-lg">
+                          <Avatar className="size-10 rounded-xl border border-border/60 shrink-0">
+                            <AvatarFallback className="bg-primary/10 text-primary font-black text-sm rounded-xl">
                               {merchant.name.slice(0, 2).toUpperCase()}
                             </AvatarFallback>
                           </Avatar>
-                          <div className="flex flex-col">
-                            <span className="font-black text-sm tracking-tight text-foreground">{merchant.name}</span>
-                            <span className="text-[10px] text-muted-foreground font-medium">{merchant.email}</span>
+                          <div className="min-w-0">
+                            <p className="font-bold text-sm text-foreground truncate">{merchant.name}</p>
+                            <p className="text-xs text-muted-foreground truncate">{merchant.email}</p>
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className={`gap-1.5 px-2 py-0 h-5 text-[9px] font-bold ${
-                          merchant.status === "ACTIVE" ? "border-emerald-200 bg-emerald-50 text-emerald-700" :
-                          merchant.status === "BLOCKED" ? "border-rose-200 bg-rose-50 text-rose-700" :
-                          "border-slate-200 bg-slate-50 text-slate-700"
-                        }`}>
-                          {merchant.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        {getKycBadge(merchant.kycStatus)}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-col items-center">
-                          <Badge variant="outline" className="text-[10px] font-black border-primary/20 bg-primary/5 text-primary rounded-full px-3">
-                            <Users className="size-3 mr-1" /> {merchant.referralCount || 0}
-                          </Badge>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-col">
-                          <Badge variant="secondary" className="w-fit h-5 px-1.5 text-[9px] font-black bg-primary/5 text-primary border-primary/20">
-                            {merchant.referralCommissionRate !== null ? merchant.referralCommissionRate : stats.globalCommissionRate}%
-                          </Badge>
-                          <span className="text-[8px] uppercase font-bold text-muted-foreground mt-0.5 tracking-tighter">
-                            {merchant.referralCommissionRate !== null ? "Custom" : "Global"}
+
+                      {/* Account status + KYC */}
+                      <TableCell className="py-4">
+                        <div className="flex flex-col gap-1.5">
+                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold w-fit ${
+                            merchant.status === "ACTIVE" ? "bg-emerald-100 text-emerald-700" :
+                            merchant.status === "BLOCKED" ? "bg-rose-100 text-rose-700" :
+                            "bg-slate-100 text-slate-600"
+                          }`}>
+                            <span className={`size-1.5 rounded-full ${
+                              merchant.status === "ACTIVE" ? "bg-emerald-500" :
+                              merchant.status === "BLOCKED" ? "bg-rose-500" : "bg-slate-400"
+                            }`} />
+                            {merchant.status}
                           </span>
+                          {getKycBadge(merchant.kycStatus)}
                         </div>
                       </TableCell>
-                      <TableCell>
-                        <div className="flex flex-col">
-                          <span className="text-xs font-black text-emerald-600">{formatCurrency(merchant.referralEarnings || 0)}</span>
-                          <span className="text-[9px] uppercase font-bold text-muted-foreground tracking-tighter italic whitespace-nowrap overflow-hidden text-ellipsis max-w-[80px]">REF EARNINGS</span>
+
+                      {/* Referral team + commission */}
+                      <TableCell className="py-4">
+                        <div className="flex flex-col gap-1">
+                          <div className="flex items-center gap-1.5">
+                            <Users className="size-3.5 text-muted-foreground" />
+                            <span className="text-sm font-semibold text-foreground">{merchant.referralCount || 0} refs</span>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <span className="text-xs font-bold text-primary">
+                              {merchant.referralCommissionRate !== null ? merchant.referralCommissionRate : stats.globalCommissionRate}%
+                            </span>
+                            <span className="text-[10px] text-muted-foreground">({merchant.referralCommissionRate !== null ? "custom" : "global"})</span>
+                          </div>
+                          <span className="text-xs text-emerald-600 font-medium">+{formatCurrency(merchant.referralEarnings || 0)}</span>
                         </div>
                       </TableCell>
-                      <TableCell>
-                        <div className="flex flex-col">
-                          <span className="text-xs font-bold text-foreground">{formatCurrency(merchant.totalVolume || 0)}</span>
-                          <span className="text-[10px] font-black text-emerald-600 flex items-center gap-1">
-                            <TrendingUp className="size-3" /> +{formatCurrency(merchant.totalProfit || 0)}
-                          </span>
+
+                      {/* Completed orders */}
+                      <TableCell className="py-4 text-center">
+                        <span className="text-lg font-black text-emerald-700">{(merchant as any).completedCount ?? 0}</span>
+                      </TableCell>
+
+                      {/* Pending review orders */}
+                      <TableCell className="py-4 text-center">
+                        <span className="text-lg font-black text-amber-600">{(merchant as any).pendingApprovalCount ?? 0}</span>
+                      </TableCell>
+
+                      {/* Queue orders */}
+                      <TableCell className="py-4 text-center">
+                        <span className="text-lg font-black text-indigo-700">{(merchant as any).queueCount ?? 0}</span>
+                      </TableCell>
+
+                      {/* Investment */}
+                      <TableCell className="py-4">
+                        <span className="text-sm font-semibold text-foreground tabular-nums">{formatCurrency(merchant.totalVolume || 0)}</span>
+                      </TableCell>
+
+                      {/* Profit */}
+                      <TableCell className="py-4">
+                        <div className="flex items-center gap-1">
+                          <TrendingUp className="size-3 text-emerald-500" />
+                          <span className="text-sm font-bold text-emerald-600 tabular-nums">{formatCurrency(merchant.totalProfit || 0)}</span>
                         </div>
                       </TableCell>
-                      <TableCell>
-                        <div className="flex flex-col">
-                          <span className="text-xs font-black text-indigo-600">
-                             {formatCurrency((merchant.totalProfit || 0) + (merchant.referralEarnings || 0))}
-                          </span>
-                          <span className="text-[9px] uppercase font-bold text-muted-foreground tracking-tighter">TOTAL PROFIT</span>
-                        </div>
+
+                      {/* Balance */}
+                      <TableCell className="py-4 text-right pr-4">
+                        <span className="text-sm font-black text-foreground tabular-nums">{formatCurrency(merchant.balance)}</span>
                       </TableCell>
-                      <TableCell className="text-right">
-                        <span className="font-black text-sm tracking-tight">{formatCurrency(merchant.balance)}</span>
-                      </TableCell>
-                      <TableCell>
+
+                      {/* Actions */}
+                      <TableCell className="py-4">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button variant="ghost" size="icon" className="size-8 rounded-full">
@@ -418,46 +436,31 @@ export default function AdminMerchantsPage() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-56 rounded-2xl p-2">
-                            <DropdownMenuItem 
-                              onClick={() => {
-                                setSelectedMerchant(merchant);
-                                setCommissionRate(merchant.referralCommissionRate?.toString() || "");
-                                setIsCommissionOpen(true);
-                              }}
+                            <DropdownMenuItem
+                              onClick={() => { setSelectedMerchant(merchant); setCommissionRate(merchant.referralCommissionRate?.toString() || ""); setIsCommissionOpen(true); }}
                               className="gap-2 font-bold cursor-pointer rounded-xl h-10"
                             >
-                              <Percent className="size-4 text-primary" />
-                              Set Referral Rate
+                              <Percent className="size-4 text-primary" /> Set Referral Rate
                             </DropdownMenuItem>
-
                             {merchant.kycStatus !== "NOT_SUBMITTED" && (
-                              <DropdownMenuItem 
-                                onClick={() => {
-                                  setSelectedMerchant(merchant);
-                                  setKycNotes(merchant.kycNotes || "");
-                                  setIsReviewOpen(true);
-                                }}
+                              <DropdownMenuItem
+                                onClick={() => { setSelectedMerchant(merchant); setKycNotes(merchant.kycNotes || ""); setIsReviewOpen(true); }}
                                 className="gap-2 font-bold cursor-pointer rounded-xl h-10"
                               >
-                                <ShieldCheck className="size-4 text-amber-500" />
-                                Review KYC
+                                <ShieldCheck className="size-4 text-amber-500" /> Review KYC
                               </DropdownMenuItem>
                             )}
-                            
                             <div className="h-px bg-muted my-1" />
-
                             {merchant.status !== "ACTIVE" && (
                               <DropdownMenuItem onClick={() => handleUpdateStatus(merchant.id, "ACTIVE")} className="text-emerald-600 font-bold gap-2 rounded-xl h-10">
                                 <CheckCircle className="size-4" /> Approve Merchant
                               </DropdownMenuItem>
                             )}
-
                             {merchant.status === "ACTIVE" && (
                               <DropdownMenuItem className="text-destructive font-bold gap-2 rounded-xl h-10" onClick={() => handleUpdateStatus(merchant.id, "BLOCKED")}>
                                 <Ban className="size-4" /> Block Account
                               </DropdownMenuItem>
                             )}
-
                             <DropdownMenuItem
                               onClick={() => handleDeleteMerchant(merchant.id)}
                               disabled={isDeleting === merchant.id}
@@ -583,7 +586,7 @@ export default function AdminMerchantsPage() {
                       </div>
                       <div className="aspect-[4/3] rounded-[2rem] bg-slate-100 border-2 border-slate-100 overflow-hidden relative group/img shadow-inner cursor-zoom-in" onClick={() => setPreviewImage(selectedMerchant?.kycFrontImage || null)}>
                         {selectedMerchant?.kycFrontImage ? (
-                          <img src={selectedMerchant.kycFrontImage} className="w-full h-full object-contain group-hover/img:scale-105 transition-transform duration-700" alt="Front" />
+                          <img src={selectedMerchant?.kycFrontImage ?? undefined} className="w-full h-full object-contain group-hover/img:scale-105 transition-transform duration-700" alt="Front" />
                         ) : (
                           <div className="flex items-center justify-center h-full text-slate-300 italic text-xs">Primary record missing</div>
                         )}
@@ -600,7 +603,7 @@ export default function AdminMerchantsPage() {
                         </div>
                         <div className="aspect-[4/3] rounded-[2rem] bg-slate-100 border-2 border-slate-100 overflow-hidden relative group/img shadow-inner cursor-zoom-in" onClick={() => setPreviewImage(selectedMerchant?.kycBackImage || null)}>
                           {selectedMerchant?.kycBackImage ? (
-                            <img src={selectedMerchant.kycBackImage} className="w-full h-full object-contain group-hover/img:scale-105 transition-transform duration-700" alt="Back" />
+                             <img src={selectedMerchant?.kycBackImage ?? undefined} className="w-full h-full object-contain group-hover/img:scale-105 transition-transform duration-700" alt="Back" />
                           ) : (
                             <div className="flex items-center justify-center h-full text-slate-300 italic text-xs">Secondary record missing</div>
                           )}
@@ -617,7 +620,7 @@ export default function AdminMerchantsPage() {
                       </div>
                       <div className="aspect-[4/3] rounded-[2rem] bg-slate-100 border-2 border-slate-100 overflow-hidden relative group/img shadow-inner cursor-zoom-in" onClick={() => setPreviewImage(selectedMerchant?.kycSelfieImage || null)}>
                         {selectedMerchant?.kycSelfieImage ? (
-                          <img src={selectedMerchant.kycSelfieImage} className="w-full h-full object-contain group-hover/img:scale-105 transition-transform duration-700" alt="Selfie" />
+                           <img src={selectedMerchant?.kycSelfieImage ?? undefined} className="w-full h-full object-contain group-hover/img:scale-105 transition-transform duration-700" alt="Selfie" />
                         ) : (
                           <div className="flex items-center justify-center h-full text-slate-300 italic text-xs">Biometric record missing</div>
                         )}
@@ -676,7 +679,7 @@ export default function AdminMerchantsPage() {
           <div className="relative w-full h-full flex items-center justify-center p-4">
             {previewImage && (
               <img 
-                src={previewImage} 
+                src={previewImage ?? undefined} 
                 className="max-w-full max-h-[90vh] object-contain rounded-2xl shadow-2xl" 
                 alt="Preview" 
               />
