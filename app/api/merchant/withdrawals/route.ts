@@ -39,20 +39,15 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: "Amount and method are required" }, { status: 400 });
         }
 
-        const withdrawalAmount = Math.round(parseFloat(amount) * 100) / 100;
-
-        // Fetch the dynamic minimum from admin settings
-        const globalSettings = await prisma.settings.findFirst();
-        const minWithdrawal = globalSettings?.minWithdrawalAmount ?? 10;
-
-        if (isNaN(withdrawalAmount) || withdrawalAmount < minWithdrawal) {
-            return NextResponse.json({ error: `Minimum withdrawal amount is ৳${minWithdrawal.toFixed(2)}` }, { status: 400 });
-        }
-
-        const user = await prisma.user.findUnique({
-            where: { id: session.userId },
-            select: { kycStatus: true, withdrawalPin: true }
-        });
+        // Fetch settings and method first to handle currency conversion
+        const [settings, method, user] = await Promise.all([
+            prisma.settings.findFirst(),
+            methodId === "CRYPTO" ? null : prisma.withdrawalMethod.findUnique({ where: { id: methodId } }),
+            prisma.user.findUnique({
+                where: { id: session.userId },
+                select: { kycStatus: true, withdrawalPin: true, walletAddress: true, walletNetwork: true }
+            })
+        ]);
 
         if (user?.kycStatus !== "APPROVED") {
             return NextResponse.json({ error: "Identity verification (KYC) is required to perform withdrawals" }, { status: 403 });
@@ -70,51 +65,52 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: "Incorrect withdrawal PIN" }, { status: 400 });
         }
 
-        const safeNotes = notes ? String(notes).slice(0, 500) : null;
-
-        // Fetch selected withdrawal method early validation
+        const rate = settings?.usdtToBdtRate ?? 120;
+        const bdtMin = settings?.minWithdrawalAmount ?? 10;
+        
         let finalMethodType = "";
         let finalMethodNumber = "";
+        let isUsdt = false;
 
         if (methodId === "CRYPTO") {
-            const [settings, user] = await Promise.all([
-                prisma.settings.findFirst(),
-                prisma.user.findUnique({ where: { id: session.userId }, select: { walletAddress: true, walletNetwork: true } })
-            ]);
-
             if (!settings?.isUsdtWithdrawalEnabled) {
                 return NextResponse.json({ error: "USDT withdrawals are currently disabled" }, { status: 400 });
             }
             if (!user?.walletAddress || !user?.walletNetwork) {
                 return NextResponse.json({ error: "Crypto wallet not configured in profile" }, { status: 400 });
             }
-
+            isUsdt = true;
             finalMethodType = "USDT";
             finalMethodNumber = `${user.walletNetwork} - ${user.walletAddress}`;
         } else {
-            const [method, settings] = await Promise.all([
-                prisma.withdrawalMethod.findUnique({
-                    where: { id: methodId },
-                }),
-                prisma.settings.findFirst()
-            ]);
-
             if (!method || method.userId !== session.userId) {
                 return NextResponse.json({ error: "Invalid withdrawal method" }, { status: 400 });
             }
-
-            const isEnabled = 
+            const isMethodEnabled = 
                 (method.type === 'BKASH' && (settings?.isBkashWithdrawalEnabled ?? true)) ||
                 (method.type === 'NAGAD' && (settings?.isNagadWithdrawalEnabled ?? true)) ||
                 (method.type === 'USDT' && (settings?.isUsdtWithdrawalEnabled ?? true));
                 
-            if (!isEnabled) {
+            if (!isMethodEnabled) {
                 return NextResponse.json({ error: `Withdrawals via ${method.type} are currently disabled` }, { status: 400 });
             }
-
+            isUsdt = method.type === "USDT";
             finalMethodType = method.type;
             finalMethodNumber = method.number;
         }
+
+        // Convert amount to BDT if USDT was selected
+        const inputAmount = parseFloat(String(amount));
+        const withdrawalAmountBDT = isUsdt ? inputAmount * rate : inputAmount;
+        const roundedAmountBDT = Math.round(withdrawalAmountBDT * 100) / 100;
+
+        // Validation against minimum (always in BDT)
+        if (isNaN(roundedAmountBDT) || roundedAmountBDT < bdtMin) {
+            const minLabel = isUsdt ? `$${(bdtMin / rate).toFixed(2)} USDT` : `৳${bdtMin.toFixed(2)}`;
+            return NextResponse.json({ error: `Minimum withdrawal amount is ${minLabel}` }, { status: 400 });
+        }
+
+        const safeNotes = notes ? String(notes).slice(0, 500) : null;
 
         // Execute dynamic balance check and withdrawal creation natively inside an ACID transaction to prevent concurrent double-spend
         const withdrawal = await prisma.$transaction(async (tx) => {
@@ -138,14 +134,14 @@ export async function POST(req: Request) {
             const bonusBalance = (merchantUser?.referralEarnings || 0) + (merchantUser?.registrationBonus || 0);
             const derivedBalance = Math.round((totalEarned + bonusBalance - totalWithdrawnAndPending) * 100) / 100;
 
-            if (derivedBalance < withdrawalAmount) {
+            if (derivedBalance < roundedAmountBDT) {
                 throw new Error("Insufficient balance");
             }
 
             return await tx.withdrawal.create({
                 data: {
                     merchantId: session.userId,
-                    amount: withdrawalAmount,
+                    amount: roundedAmountBDT,
                     methodType: finalMethodType,
                     methodNumber: finalMethodNumber,
                     notes: safeNotes,

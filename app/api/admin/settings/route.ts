@@ -51,6 +51,12 @@ export async function PATCH(request: Request) {
             registrationBonus
         } = body;
 
+        // Parse numbers to ensure Prisma receiving correctly typed data
+        const parsedMinWithdrawal = parseFloat(String(minWithdrawalAmount || 10));
+        const parsedUsdtRate = parseFloat(String(usdtToBdtRate || 120));
+        const parsedCommission = parseFloat(String(referralCommissionRate || 0));
+        const parsedBonus = parseFloat(String(registrationBonus || 0));
+
         let qrCodeUrl = adminQrCodeUrl;
         if (adminQrCodeUrl && adminQrCodeUrl.startsWith("data:image")) {
             const { uploadImage } = await import("@/lib/cloudinary");
@@ -58,52 +64,52 @@ export async function PATCH(request: Request) {
         }
 
         // Ensure we always update the "global" settings record
-        const settings = await (prisma.settings.upsert as any)({
+        const settings = await prisma.settings.upsert({
             where: { id: "global" },
             update: {
                 platformName,
-                minWithdrawalAmount,
+                minWithdrawalAmount: parsedMinWithdrawal,
                 adminWalletAddress,
                 adminWalletCurrency,
                 adminQrCodeUrl: qrCodeUrl,
                 bkashNumber,
-                bkashType,
+                bkashType: bkashType as any,
                 nagadNumber,
-                nagadType,
-                usdtToBdtRate,
+                nagadType: nagadType as any,
+                usdtToBdtRate: parsedUsdtRate,
                 telegramUrl,
                 whatsappUrl,
-                referralCommissionRate,
+                referralCommissionRate: parsedCommission,
                 isBkashEnabled,
                 isNagadEnabled,
                 isUsdtEnabled,
                 isBkashWithdrawalEnabled,
                 isNagadWithdrawalEnabled,
                 isUsdtWithdrawalEnabled,
-                registrationBonus
+                registrationBonus: parsedBonus
             },
             create: {
                 id: "global",
                 platformName: platformName || "Merchant Platform",
-                minWithdrawalAmount: minWithdrawalAmount || 10.0,
+                minWithdrawalAmount: parsedMinWithdrawal,
                 adminWalletAddress,
                 adminWalletCurrency,
                 adminQrCodeUrl: qrCodeUrl,
                 bkashNumber,
-                bkashType: bkashType || 'SEND_MONEY',
+                bkashType: (bkashType as any) || 'SEND_MONEY',
                 nagadNumber,
-                nagadType: nagadType || 'SEND_MONEY',
-                usdtToBdtRate: usdtToBdtRate || 120.0,
+                nagadType: (nagadType as any) || 'SEND_MONEY',
+                usdtToBdtRate: parsedUsdtRate,
                 telegramUrl,
                 whatsappUrl,
-                referralCommissionRate: referralCommissionRate || 0.0,
+                referralCommissionRate: parsedCommission,
                 isBkashEnabled: isBkashEnabled ?? true,
                 isNagadEnabled: isNagadEnabled ?? true,
                 isUsdtEnabled: isUsdtEnabled ?? true,
                 isBkashWithdrawalEnabled: isBkashWithdrawalEnabled ?? true,
                 isNagadWithdrawalEnabled: isNagadWithdrawalEnabled ?? true,
                 isUsdtWithdrawalEnabled: isUsdtWithdrawalEnabled ?? true,
-                registrationBonus: registrationBonus ?? 0.0
+                registrationBonus: parsedBonus
             }
         });
 

@@ -177,7 +177,7 @@ export default function MerchantWithdrawalsPage() {
                 const currencySymbol = isUsdt ? '$' : '৳'
                 const currencyLabel = isUsdt ? 'USDT' : 'BDT'
 
-                if (parseFloat(amount) < minAmount) {
+                if (parseFloat(amount) < parseFloat(minAmount.toFixed(2))) {
                   toast.error(`Minimum withdrawal is ${currencySymbol}${minAmount.toFixed(2)} ${currencyLabel}`)
                   return
                 }
@@ -247,7 +247,7 @@ export default function MerchantWithdrawalsPage() {
                         type="number"
                         placeholder={minAmount.toFixed(2)}
                         step="0.01"
-                        min={minAmount}
+                        min={parseFloat(minAmount.toFixed(2))}
                         className="pl-7 font-bold text-lg h-12"
                         required
                       />

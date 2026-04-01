@@ -18,6 +18,7 @@ import {
   Maximize2,
   X
 } from "lucide-react"
+import NextImage from "next/image"
 import { toast } from "sonner"
 import { 
   getMerchantsAction 
@@ -303,7 +304,13 @@ export default function KycApprovalsPage() {
                       </div>
                       <div className="aspect-[4/3] rounded-[2rem] bg-slate-100 border-2 border-slate-100 overflow-hidden relative group/img shadow-inner cursor-zoom-in" onClick={() => setPreviewImage(selectedMerchant?.kycFrontImage || null)}>
                         {selectedMerchant?.kycFrontImage ? (
-                          <img src={selectedMerchant.kycFrontImage} className="w-full h-full object-contain group-hover/img:scale-105 transition-transform duration-700" alt="Front" />
+                          <NextImage 
+                            src={selectedMerchant.kycFrontImage} 
+                            alt="Front" 
+                            fill 
+                            unoptimized={true}
+                            className="object-contain group-hover/img:scale-105 transition-transform duration-700" 
+                          />
                         ) : (
                           <div className="flex items-center justify-center h-full text-slate-300 italic text-xs">Primary record missing</div>
                         )}
@@ -320,7 +327,13 @@ export default function KycApprovalsPage() {
                         </div>
                         <div className="aspect-[4/3] rounded-[2rem] bg-slate-100 border-2 border-slate-100 overflow-hidden relative group/img shadow-inner cursor-zoom-in" onClick={() => setPreviewImage(selectedMerchant?.kycBackImage || null)}>
                           {selectedMerchant?.kycBackImage ? (
-                            <img src={selectedMerchant.kycBackImage} className="w-full h-full object-contain group-hover/img:scale-105 transition-transform duration-700" alt="Back" />
+                            <NextImage 
+                              src={selectedMerchant.kycBackImage} 
+                              alt="Back" 
+                              fill 
+                              unoptimized={true}
+                              className="object-contain group-hover/img:scale-105 transition-transform duration-700" 
+                            />
                           ) : (
                             <div className="flex items-center justify-center h-full text-slate-300 italic text-xs">Secondary record missing</div>
                           )}
@@ -337,7 +350,13 @@ export default function KycApprovalsPage() {
                       </div>
                       <div className="aspect-[4/3] rounded-[2rem] bg-slate-100 border-2 border-slate-100 overflow-hidden relative group/img shadow-inner cursor-zoom-in" onClick={() => setPreviewImage(selectedMerchant?.kycSelfieImage || null)}>
                         {selectedMerchant?.kycSelfieImage ? (
-                          <img src={selectedMerchant.kycSelfieImage} className="w-full h-full object-contain group-hover/img:scale-105 transition-transform duration-700" alt="Selfie" />
+                          <NextImage 
+                            src={selectedMerchant.kycSelfieImage} 
+                            alt="Selfie" 
+                            fill 
+                            unoptimized={true}
+                            className="object-contain group-hover/img:scale-105 transition-transform duration-700" 
+                          />
                         ) : (
                           <div className="flex items-center justify-center h-full text-slate-300 italic text-xs">Biometric record missing</div>
                         )}
@@ -395,11 +414,15 @@ export default function KycApprovalsPage() {
           <DialogTitle className="sr-only">Image Preview</DialogTitle>
           <div className="relative w-full h-full flex items-center justify-center p-4">
             {previewImage && (
-              <img 
-                src={previewImage} 
-                className="max-w-full max-h-[90vh] object-contain rounded-2xl shadow-2xl" 
-                alt="Preview" 
-              />
+              <div className="relative w-full h-[90vh]">
+                <NextImage 
+                  src={previewImage} 
+                  alt="Preview" 
+                  fill 
+                  unoptimized={true}
+                  className="object-contain rounded-2xl shadow-2xl" 
+                />
+              </div>
             )}
             <Button 
               variant="ghost" 

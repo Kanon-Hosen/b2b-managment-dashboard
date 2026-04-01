@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { useParams, useRouter } from "next/navigation"
+import NextImage from "next/image"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -287,9 +288,15 @@ export default function MerchantPaymentPage() {
                             <p className="text-sm text-muted-foreground">Quantity: <span className="font-medium text-foreground">{order.quantity} units</span></p>
                         </div>
                         <div className="w-full sm:w-px sm:h-16 bg-border/50 hidden sm:block" />
-                        <div className="text-center sm:text-right shrink-0 bg-muted/30 sm:bg-transparent rounded-2xl p-4 sm:p-0 w-full sm:w-auto">
-                            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Total Profit</p>
-                            <p className="font-bold text-2xl text-primary tracking-tight">{isCrypto ? getExpectedProfitDisplay().usdt : getExpectedProfitDisplay().bdt}</p>
+                        <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-8 w-full sm:w-auto">
+                            <div className="text-center sm:text-right shrink-0 bg-muted/30 sm:bg-transparent rounded-2xl p-4 sm:p-0 w-full sm:w-auto">
+                                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Total Paying Amount</p>
+                                <p className="font-bold text-lg text-foreground tracking-tight">{isCrypto ? payAmount.usdtDisplay : payAmount.bdtDisplay}</p>
+                            </div>
+                            <div className="text-center sm:text-right shrink-0 bg-muted/30 sm:bg-transparent rounded-2xl p-4 sm:p-0 w-full sm:w-auto">
+                                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Total Profit</p>
+                                <p className="font-bold text-2xl text-primary tracking-tight">{isCrypto ? getExpectedProfitDisplay().usdt : getExpectedProfitDisplay().bdt}</p>
+                            </div>
                         </div>
                     </div>
                 </CardContent>
@@ -444,10 +451,12 @@ export default function MerchantPaymentPage() {
                                             
                                             <div className="relative group p-3 bg-white rounded-2xl shadow-sm border border-emerald-100">
                                                 <div className="absolute -inset-0.5 bg-gradient-to-r from-emerald-400 to-teal-500 rounded-2xl opacity-0 group-hover:opacity-20 transition duration-500 blur"></div>
-                                                <img
+                                                <NextImage
                                                     src={settings.adminQrCodeUrl}
                                                     alt="Admin crypto wallet QR code"
-                                                    className="relative w-48 h-48 object-contain rounded-xl"
+                                                    width={192}
+                                                    height={192}
+                                                    className="relative object-contain rounded-xl"
                                                 />
                                             </div>
                                             

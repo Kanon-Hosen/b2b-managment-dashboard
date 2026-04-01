@@ -25,7 +25,8 @@ export async function proxy(request: NextRequest) {
     if (
         pathname.startsWith("/_next") ||
         pathname.startsWith("/images") ||
-        pathname.startsWith("/favicon.ico")
+        pathname.startsWith("/favicon.ico") ||
+        pathname.match(/\.(png|jpg|jpeg|gif|svg|webp|ico|txt)$/)
     ) {
         return NextResponse.next();
     }
@@ -92,6 +93,6 @@ export const config = {
          * - _next/image (image optimization files)
          * - favicon.ico (favicon file)
          */
-        "/((?!api|_next/static|_next/image|favicon.ico).*)",
+        "/((?!api|_next/static|_next/image|favicon.ico|.*\\..*).*)",
     ],
 };

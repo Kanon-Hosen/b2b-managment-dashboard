@@ -1,8 +1,8 @@
-export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { generateReferralCode } from "@/lib/referral";
+import { updateProfileApiSchema } from "@/lib/validations";
 
 export async function GET() {
     try {
@@ -101,7 +101,13 @@ export async function PATCH(req: Request) {
         }
 
         const body = await req.json();
-        const { name, phone, walletAddress, walletNetwork, walletQrUrl } = body;
+        const parsed = updateProfileApiSchema.safeParse(body);
+
+        if (!parsed.success) {
+            return NextResponse.json({ error: parsed.error.errors[0].message }, { status: 400 });
+        }
+
+        const { name, phone, walletAddress, walletNetwork, walletQrUrl } = parsed.data;
 
         let qrCodeUrl = walletQrUrl;
         if (walletQrUrl && walletQrUrl.startsWith("data:image")) {
@@ -118,6 +124,14 @@ export async function PATCH(req: Request) {
                 walletNetwork,
                 walletQrUrl: qrCodeUrl,
             },
+            select: {
+                id: true,
+                name: true,
+                phone: true,
+                walletAddress: true,
+                walletNetwork: true,
+                walletQrUrl: true,
+            }
         });
 
         return NextResponse.json(updatedMerchant);

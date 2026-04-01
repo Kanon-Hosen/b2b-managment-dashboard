@@ -38,6 +38,7 @@ import {
 import { toast } from "sonner"
 import type { WalletNetwork, KycStatus } from "@/lib/types"
 import Link from "next/link"
+import NextImage from "next/image"
 
 const NETWORK_OPTIONS: { value: WalletNetwork; label: string; color: string }[] = [
   { value: "TRC20", label: "USDT (TRC20)", color: "#26A17B" },
@@ -147,8 +148,36 @@ export default function MerchantProfilePage() {
       setQrFileName(file.name)
       const reader = new FileReader()
       reader.onload = (ev) => {
-        const base64 = ev.target?.result as string
-        setQrPreview(base64)
+        const img = new Image()
+        img.onload = () => {
+          const canvas = document.createElement("canvas")
+          const MAX_WIDTH = 800
+          const MAX_HEIGHT = 800
+          let width = img.width
+          let height = img.height
+
+          if (width > height) {
+            if (width > MAX_WIDTH) {
+              height *= MAX_WIDTH / width
+              width = MAX_WIDTH
+            }
+          } else {
+            if (height > MAX_HEIGHT) {
+              width *= MAX_HEIGHT / height
+              height = MAX_HEIGHT
+            }
+          }
+
+          canvas.width = width
+          canvas.height = height
+          const ctx = canvas.getContext("2d")
+          ctx?.drawImage(img, 0, 0, width, height)
+          
+          // Quality 0.7 for standard balance
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.7)
+          setQrPreview(dataUrl)
+        }
+        img.src = ev.target?.result as string
       }
       reader.readAsDataURL(file)
     }
@@ -744,7 +773,15 @@ export default function MerchantProfilePage() {
                     </Label>
                     <label htmlFor="walletQr" className="flex flex-col items-center justify-center border-2 border-dashed border-border/40 rounded-xl p-4 bg-muted/10 hover:bg-muted/30 hover:border-primary/50 transition-all cursor-pointer group h-[140px]">
                       {qrPreview ? (
-                        <img src={qrPreview} alt="QR Preview" className="h-28 w-28 object-contain rounded-lg shadow-sm" />
+                        <div className="relative h-28 w-28">
+                          <NextImage 
+                            src={qrPreview} 
+                            alt="QR Preview" 
+                            fill 
+                            className="object-contain rounded-lg shadow-sm"
+                            unoptimized={qrPreview.startsWith('data:')}
+                          />
+                        </div>
                       ) : (
                         <div className="flex flex-col items-center justify-center space-y-2 opacity-60 group-hover:opacity-100 transition-opacity">
                           <Upload className="size-6 text-primary mb-1" />

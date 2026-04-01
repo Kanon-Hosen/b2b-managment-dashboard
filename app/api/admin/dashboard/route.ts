@@ -119,7 +119,7 @@ export async function GET() {
             completedCount: completedMap[m.id] || 0,
             pendingCount: pendingMap[m.id] || 0
         })).sort((a, b) => (b.completedCount + b.pendingCount) - (a.completedCount + a.pendingCount))
-          .slice(0, 10); // Top 10 active merchants
+            .slice(0, 10); // Top 10 active merchants
 
         return NextResponse.json({
             stats: {

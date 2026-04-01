@@ -50,6 +50,7 @@ import { Badge } from "@/components/ui/badge"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Textarea } from "@/components/ui/textarea"
 import { Separator } from "@/components/ui/separator"
+import NextImage from "next/image"
 
 export default function AdminMerchantsPage() {
   const [merchants, setMerchants] = React.useState<Merchant[]>([])
@@ -586,7 +587,12 @@ export default function AdminMerchantsPage() {
                       </div>
                       <div className="aspect-[4/3] rounded-[2rem] bg-slate-100 border-2 border-slate-100 overflow-hidden relative group/img shadow-inner cursor-zoom-in" onClick={() => setPreviewImage(selectedMerchant?.kycFrontImage || null)}>
                         {selectedMerchant?.kycFrontImage ? (
-                          <img src={selectedMerchant?.kycFrontImage ?? undefined} className="w-full h-full object-contain group-hover/img:scale-105 transition-transform duration-700" alt="Front" />
+                          <NextImage 
+                            src={selectedMerchant.kycFrontImage} 
+                            alt="Front" 
+                            fill 
+                            className="object-contain group-hover/img:scale-105 transition-transform duration-700" 
+                          />
                         ) : (
                           <div className="flex items-center justify-center h-full text-slate-300 italic text-xs">Primary record missing</div>
                         )}
@@ -603,7 +609,12 @@ export default function AdminMerchantsPage() {
                         </div>
                         <div className="aspect-[4/3] rounded-[2rem] bg-slate-100 border-2 border-slate-100 overflow-hidden relative group/img shadow-inner cursor-zoom-in" onClick={() => setPreviewImage(selectedMerchant?.kycBackImage || null)}>
                           {selectedMerchant?.kycBackImage ? (
-                             <img src={selectedMerchant?.kycBackImage ?? undefined} className="w-full h-full object-contain group-hover/img:scale-105 transition-transform duration-700" alt="Back" />
+                             <NextImage 
+                               src={selectedMerchant.kycBackImage} 
+                               alt="Back" 
+                               fill 
+                               className="object-contain group-hover/img:scale-105 transition-transform duration-700" 
+                             />
                           ) : (
                             <div className="flex items-center justify-center h-full text-slate-300 italic text-xs">Secondary record missing</div>
                           )}
@@ -620,7 +631,12 @@ export default function AdminMerchantsPage() {
                       </div>
                       <div className="aspect-[4/3] rounded-[2rem] bg-slate-100 border-2 border-slate-100 overflow-hidden relative group/img shadow-inner cursor-zoom-in" onClick={() => setPreviewImage(selectedMerchant?.kycSelfieImage || null)}>
                         {selectedMerchant?.kycSelfieImage ? (
-                           <img src={selectedMerchant?.kycSelfieImage ?? undefined} className="w-full h-full object-contain group-hover/img:scale-105 transition-transform duration-700" alt="Selfie" />
+                           <NextImage 
+                             src={selectedMerchant.kycSelfieImage} 
+                             alt="Selfie" 
+                             fill 
+                             className="object-contain group-hover/img:scale-105 transition-transform duration-700" 
+                           />
                         ) : (
                           <div className="flex items-center justify-center h-full text-slate-300 italic text-xs">Biometric record missing</div>
                         )}
@@ -678,11 +694,14 @@ export default function AdminMerchantsPage() {
           <DialogTitle className="sr-only">Image Preview</DialogTitle>
           <div className="relative w-full h-full flex items-center justify-center p-4">
             {previewImage && (
-              <img 
-                src={previewImage ?? undefined} 
-                className="max-w-full max-h-[90vh] object-contain rounded-2xl shadow-2xl" 
-                alt="Preview" 
-              />
+              <div className="relative w-full h-[90vh]">
+                <NextImage 
+                  src={previewImage} 
+                  alt="Preview" 
+                  fill 
+                  className="object-contain rounded-2xl shadow-2xl" 
+                />
+              </div>
             )}
             <Button 
               variant="ghost" 

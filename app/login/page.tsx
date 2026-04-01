@@ -140,19 +140,21 @@ export default function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-zinc-50 dark:bg-zinc-950 p-4">
       <div className="w-full max-w-md animate-in fade-in zoom-in duration-500">
         {/* Logo */}
-        <div className="mb-8 flex flex-col items-center gap-3">
-          <Image src={Logo} alt="Logo" width={120} height={120} />
+        <div className="mb-6 flex flex-col items-center gap-3">
+          <div className="relative size-16 sm:size-24 mb-2">
+            <Image src={Logo} alt="Logo" fill className="object-contain brightness-[1.1] drop-shadow-md" priority />
+          </div>
         </div>
 
         <Card className="border-border/50 shadow-xl shadow-black/5 bg-card/50 backdrop-blur-sm">
-          <CardHeader className="text-center pb-2">
-            <CardTitle className="text-xl font-semibold">
-              {mode === "login" ? "Welcome back" : "Create an account"}
+          <CardHeader className="text-center pb-2 px-6 pt-8">
+            <CardTitle className="text-xl sm:text-2xl font-black tracking-tight uppercase italic text-primary">
+              {mode === "login" ? "Welcome Back" : "Identity Creation"}
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-xs font-bold text-muted-foreground/60 uppercase tracking-widest">
               {mode === "login"
-                ? "Enter your credentials to access your portal"
-                : "Join as a merchant to start managing orders"}
+                ? "Enter credentials for terminal access"
+                : "Join the global merchant network"}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -260,21 +262,6 @@ export default function LoginPage() {
             ) : (
               <Form {...registerForm} key="merchant-register-form">
                 <form onSubmit={registerForm.handleSubmit(onRegister)} className="space-y-4 pt-2">
-                  {registrationBonus > 0 && (
-                    <div className="rounded-xl bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950/40 dark:to-teal-950/40 border border-emerald-200 dark:border-emerald-800 p-3.5 flex items-start gap-3">
-                      <div className="size-8 rounded-full bg-emerald-500/15 flex items-center justify-center shrink-0 mt-0.5">
-                        <Gift className="size-4 text-emerald-600 dark:text-emerald-400" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-bold text-emerald-800 dark:text-emerald-300">
-                          🎁 Welcome Bonus — ৳{registrationBonus.toFixed(2)} BDT
-                        </p>
-                        <p className="text-xs text-emerald-700/80 dark:text-emerald-400/70 mt-0.5 leading-relaxed">
-                          Register and complete KYC verification to receive <strong>৳{registrationBonus.toFixed(2)} BDT</strong> credited directly to your wallet balance.
-                        </p>
-                      </div>
-                    </div>
-                  )}
                   <FormField
                     control={registerForm.control}
                     name="name"

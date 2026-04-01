@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import NextImage from "next/image"
 import {
   Select,
   SelectContent,
@@ -376,8 +377,15 @@ export default function AdminSettingsPage() {
                 <div className="flex flex-col sm:flex-row gap-4">
                   <label htmlFor="qrCode" className="flex-1 flex flex-col items-center justify-center border-2 border-dashed border-border/60 rounded-xl p-6 bg-muted/20 hover:bg-muted/40 hover:border-primary/40 transition-all cursor-pointer group">
                     {qrPreview ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={qrPreview} alt="QR Preview" className="h-28 w-28 object-contain rounded-lg" />
+                      <div className="relative h-28 w-28">
+                        <NextImage 
+                          src={qrPreview} 
+                          alt="QR Preview" 
+                          fill 
+                          className="object-contain rounded-lg"
+                          unoptimized={qrPreview.startsWith('data:')}
+                        />
+                      </div>
                     ) : (
                       <>
                         <div className="flex items-center justify-center w-12 h-12 rounded-xl bg-muted mb-3 group-hover:bg-primary/10 transition-colors">

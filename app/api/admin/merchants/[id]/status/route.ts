@@ -34,14 +34,15 @@ export async function PATCH(
         const updatedMerchant = await prisma.user.update({
             where: { id: merchantId },
             data: { status },
+            select: {
+                id: true,
+                status: true,
+            }
         });
 
         return NextResponse.json({
             message: `Merchant status updated to ${status}`,
-            merchant: {
-                id: updatedMerchant.id,
-                status: updatedMerchant.status,
-            },
+            merchant: updatedMerchant,
         });
     } catch (error) {
         console.error("Error updating merchant status:", error);

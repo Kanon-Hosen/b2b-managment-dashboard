@@ -36,6 +36,7 @@ import {
 import { toast } from "sonner"
 import type { KycStatus, KycType } from "@/lib/types"
 import Link from "next/link"
+import NextImage from "next/image"
 import { useRouter } from "next/navigation"
 
 const STEPS = [
@@ -88,13 +89,61 @@ export default function KycVerificationPage() {
     }
   }
 
-  const handleImageUpload = (file: File, setter: (val: string) => void) => {
-    const reader = new FileReader()
-    reader.onload = (e) => setter(e.target?.result as string)
-    reader.readAsDataURL(file)
+  const compressImage = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = (event) => {
+        const img = new Image();
+        img.src = event.target?.result as string;
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const MAX_WIDTH = 1000;
+          const MAX_HEIGHT = 1000;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > height) {
+            if (width > MAX_WIDTH) {
+              height *= MAX_WIDTH / width;
+              width = MAX_WIDTH;
+            }
+          } else {
+            if (height > MAX_HEIGHT) {
+              width *= MAX_HEIGHT / height;
+              height = MAX_HEIGHT;
+            }
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx?.drawImage(img, 0, 0, width, height);
+          
+          // Quality 0.6 gives a very small file size while keeping text clearly readable
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.6);
+          resolve(dataUrl);
+        };
+        img.onerror = reject;
+      };
+      reader.onerror = reject;
+    });
+  };
+
+  const handleImageUpload = async (file: File, setter: (val: string) => void) => {
+    const loadingToast = toast.loading("Processing image...");
+    try {
+      const compressed = await compressImage(file);
+      setter(compressed);
+      toast.success("Image ready", { id: loadingToast });
+    } catch (err) {
+      console.error("Image processing error:", err);
+      toast.error("Failed to process image. Try a smaller file.", { id: loadingToast });
+    }
   }
 
   const handleSubmit = async () => {
+    const submissionToast = toast.loading("Finalizing identity certification...");
     setIsSubmitting(true)
     try {
       const res = await fetch("/api/merchant/kyc", {
@@ -111,14 +160,21 @@ export default function KycVerificationPage() {
       })
 
       if (res.ok) {
-        toast.success("Identity documents submitted successfully")
+        toast.success("Identity documents submitted successfully", { id: submissionToast })
         fetchKycStatus()
       } else {
-        const data = await res.json()
-        toast.error(data.error || "Submission failed")
+        let errorMessage = "Submission failed"
+        try {
+          const data = await res.json()
+          errorMessage = data.error || errorMessage
+        } catch (e) {
+          if (res.status === 413) errorMessage = "Images are too large. Please use smaller photos."
+        }
+        toast.error(errorMessage, { id: submissionToast })
       }
     } catch (err) {
-      toast.error("Network error")
+      console.error("KYC Submission Error:", err)
+      toast.error("Network error. Try with fewer/smaller images or check your connection.", { id: submissionToast })
     } finally {
       setIsSubmitting(false)
     }
@@ -136,10 +192,10 @@ export default function KycVerificationPage() {
     if (currentStep === 3) {
       if (!kycSelfieImage) return toast.error("Selfie image is required")
     }
-    setCurrentStep(prev => Math.min(prev + 1, 4))
+    setCurrentStep((prev: number) => Math.min(prev + 1, 4))
   }
 
-  const prevStep = () => setCurrentStep(prev => Math.max(prev - 1, 1))
+  const prevStep = () => setCurrentStep((prev: number) => Math.max(prev - 1, 1))
 
   if (loading) {
     return (
@@ -205,8 +261,8 @@ export default function KycVerificationPage() {
             </div>
 
             {/* Progress Stepper */}
-            <div className="relative flex justify-between items-center max-w-2xl mx-auto py-6">
-              <div className="absolute top-1/2 left-0 w-full h-0.5 bg-slate-200 -translate-y-1/2 -z-10 rounded-full overflow-hidden">
+            <div className="relative flex justify-between items-center max-w-2xl mx-auto py-6 px-4">
+              <div className="absolute top-1/2 left-4 right-4 h-0.5 bg-slate-200 -translate-y-1/2 -z-10 rounded-full overflow-hidden">
                 <div 
                   className="h-full bg-primary transition-all duration-500 ease-in-out" 
                   style={{ width: `${((currentStep - 1) / (STEPS.length - 1)) * 100}%` }} 
@@ -246,19 +302,19 @@ export default function KycVerificationPage() {
                     <CardContent className="p-8 space-y-8">
                       <div className="space-y-3">
                         <Label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Select ID Mechanism</Label>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
                           {["NID", "PASSPORT", "DRIVING_LICENSE"].map(type => (
                             <button
                               key={type}
                               onClick={() => setKycType(type as KycType)}
-                              className={`h-20 flex flex-col items-center justify-center gap-2 rounded-2xl border-2 transition-all group ${
+                              className={`h-16 sm:h-20 flex flex-col items-center justify-center gap-1.5 sm:gap-2 rounded-2xl border-2 transition-all group ${
                                 kycType === type 
                                   ? "border-primary bg-primary/5 text-primary" 
                                   : "border-slate-100 bg-slate-50/50 text-slate-400 hover:border-slate-200"
                               }`}
                             >
-                              <FileText className={`size-6 transition-transform group-hover:scale-110 ${kycType === type ? "text-primary" : "text-slate-300"}`} />
-                              <span className="text-[10px] font-black tracking-widest uppercase">{type.replace('_', ' ')}</span>
+                              <FileText className={`size-5 sm:size-6 transition-transform group-hover:scale-110 ${kycType === type ? "text-primary" : "text-slate-300"}`} />
+                              <span className="text-[9px] sm:text-[10px] font-black tracking-widest uppercase">{type.replace('_', ' ')}</span>
                             </button>
                           ))}
                         </div>
@@ -307,7 +363,13 @@ export default function KycVerificationPage() {
                           <Label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Document Front</Label>
                           <label className="relative group block aspect-[1.6/1] border-2 border-dashed border-slate-200 rounded-3xl overflow-hidden bg-slate-50 transition-all hover:bg-slate-100/50 hover:border-primary/40 cursor-pointer">
                             {kycFrontImage ? (
-                              <img src={kycFrontImage} className="w-full h-full object-cover" />
+                              <NextImage 
+                                src={kycFrontImage} 
+                                alt="KYC Front" 
+                                fill 
+                                className="object-cover" 
+                                unoptimized={kycFrontImage.startsWith('data:')}
+                              />
                             ) : (
                               <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-slate-400">
                                 <Upload className="size-8 group-hover:translate-y-[-4px] transition-transform" />
@@ -328,7 +390,13 @@ export default function KycVerificationPage() {
                             <Label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Document Back</Label>
                             <label className="relative group block aspect-[1.6/1] border-2 border-dashed border-slate-200 rounded-3xl overflow-hidden bg-slate-50 transition-all hover:bg-slate-100/50 hover:border-primary/40 cursor-pointer">
                               {kycBackImage ? (
-                                <img src={kycBackImage} className="w-full h-full object-cover" />
+                                <NextImage 
+                                  src={kycBackImage} 
+                                  alt="KYC Back" 
+                                  fill 
+                                  className="object-cover"
+                                  unoptimized={kycBackImage.startsWith('data:')}
+                                />
                               ) : (
                                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-slate-400">
                                   <Upload className="size-8 group-hover:translate-y-[-4px] transition-transform" />
@@ -366,7 +434,13 @@ export default function KycVerificationPage() {
                     <CardContent className="p-8 flex flex-col items-center gap-8">
                        <label className="relative group block w-full max-w-sm aspect-square border-2 border-dashed border-slate-200 rounded-full overflow-hidden bg-slate-50 transition-all hover:bg-slate-100/50 hover:border-primary/40 cursor-pointer ring-offset-4 ring-primary/20 hover:ring-4">
                         {kycSelfieImage ? (
-                          <img src={kycSelfieImage} className="w-full h-full object-cover" />
+                          <NextImage 
+                            src={kycSelfieImage} 
+                            alt="KYC Selfie" 
+                            fill 
+                            className="object-cover"
+                            unoptimized={kycSelfieImage.startsWith('data:')}
+                          />
                         ) : (
                           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-slate-400">
                             <Camera className="size-12 group-hover:scale-110 transition-transform" />
@@ -380,18 +454,18 @@ export default function KycVerificationPage() {
                           </Button>
                         )}
                       </label>
-                      <div className="grid grid-cols-2 gap-4 w-full text-xs font-bold text-slate-500 px-10">
-                        <div className="flex items-center gap-2">
-                           <CheckCircle2 className="size-4 text-emerald-500" /> Faces forward
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 w-full text-xs font-bold text-slate-500 px-4 sm:px-10">
+                        <div className="flex items-center gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                           <CheckCircle2 className="size-4 text-emerald-500 shrink-0" /> Faces forward
                         </div>
-                        <div className="flex items-center gap-2">
-                           <CheckCircle2 className="size-4 text-emerald-500" /> ID is readable
+                        <div className="flex items-center gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                           <CheckCircle2 className="size-4 text-emerald-500 shrink-0" /> ID is readable
                         </div>
-                        <div className="flex items-center gap-2">
-                           <CheckCircle2 className="size-4 text-emerald-500" /> Good lighting
+                        <div className="flex items-center gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                           <CheckCircle2 className="size-4 text-emerald-500 shrink-0" /> Good lighting
                         </div>
-                        <div className="flex items-center gap-2">
-                           <CheckCircle2 className="size-4 text-emerald-500" /> No accessories
+                        <div className="flex items-center gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                           <CheckCircle2 className="size-4 text-emerald-500 shrink-0" /> No accessories
                         </div>
                       </div>
                     </CardContent>
@@ -408,23 +482,35 @@ export default function KycVerificationPage() {
                       <CardDescription className="text-xs font-medium text-primary/70">Please confirm all information is correct before certifying.</CardDescription>
                     </CardHeader>
                     <CardContent className="p-8 space-y-8">
-                      <div className="grid grid-cols-2 gap-8">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8">
                         <div className="space-y-4">
                           <div className="space-y-1">
                             <span className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Merchant Entity</span>
-                            <p className="font-bold text-slate-900 border-b border-slate-200 pb-1">{kycFullName}</p>
+                            <p className="font-bold text-slate-900 border-b border-slate-200 pb-1 truncate">{kycFullName}</p>
                           </div>
                           <div className="space-y-1">
                             <span className="text-[10px] font-black uppercase text-slate-400 tracking-widest">{kycType.replace('_', ' ')} Serial</span>
                             <p className="font-bold text-slate-900 border-b border-slate-200 pb-1">{kycDocumentNumber}</p>
                           </div>
                         </div>
-                        <div className="flex justify-end gap-3">
-                           <div className="size-16 rounded-xl bg-white border border-border/60 overflow-hidden shadow-sm">
-                              <img src={kycFrontImage!} className="w-full h-full object-cover" />
+                        <div className="flex justify-start sm:justify-end gap-3">
+                           <div className="relative size-16 sm:size-20 rounded-xl bg-white border border-border/60 overflow-hidden shadow-sm">
+                              <NextImage 
+                                src={kycFrontImage!} 
+                                alt="Front Preview" 
+                                fill 
+                                className="object-cover"
+                                unoptimized={kycFrontImage!.startsWith('data:')} 
+                              />
                            </div>
-                           <div className="size-16 rounded-full bg-white border border-border/60 overflow-hidden shadow-sm">
-                              <img src={kycSelfieImage!} className="w-full h-full object-cover" />
+                           <div className="relative size-16 sm:size-20 rounded-full bg-white border border-border/60 overflow-hidden shadow-sm">
+                              <NextImage 
+                                src={kycSelfieImage!} 
+                                alt="Selfie Preview" 
+                                fill 
+                                className="object-cover"
+                                unoptimized={kycSelfieImage!.startsWith('data:')}
+                              />
                            </div>
                         </div>
                       </div>

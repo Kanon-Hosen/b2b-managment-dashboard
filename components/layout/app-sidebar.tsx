@@ -305,25 +305,40 @@ export function AppSidebar({ navItems, role, userName, userEmail }: AppSidebarPr
       </aside>
 
       {/* Mobile header bar */}
-      <div className="fixed inset-x-0 top-0 z-40 flex h-14 items-center border-b border-border bg-card px-4 lg:hidden">
+      <div className="fixed inset-x-0 top-0 z-40 flex h-16 items-center border-b border-border bg-card px-4 lg:hidden">
         {mounted && (
-          <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="size-9">
-                <Menu className="size-5" />
-                <span className="sr-only">Open menu</span>
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="w-[260px] p-0 [&>button]:hidden">
-              <SheetTitle className="sr-only">Navigation</SheetTitle>
-              <div className="h-full" onClick={() => setMobileOpen(false)}>
-                {sidebarContent}
-              </div>
-            </SheetContent>
-          </Sheet>
+          <div className="z-50">
+            <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+              <SheetTrigger asChild>
+                <Button variant="ghost" size="icon" className="size-10 rounded-xl hover:bg-accent/50">
+                  <Menu className="size-6 text-foreground/80" />
+                  <span className="sr-only">Open menu</span>
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="left" className="w-[260px] p-0 [&>button]:hidden">
+                <SheetTitle className="sr-only">Navigation</SheetTitle>
+                <div className="h-full" onClick={() => setMobileOpen(false)}>
+                  {sidebarContent}
+                </div>
+              </SheetContent>
+            </Sheet>
+          </div>
         )}
-        <div className="ml-3 flex items-center justify-center overflow-hidden">
-          <Image src="/logo.png" alt="Logo" width={90} height={32} className="object-contain" />
+        
+        {/* Centered Logo Overlay */}
+        <div className="absolute inset-x-0 top-0 flex items-center justify-center h-16 pointer-events-none select-none">
+          <Image 
+            src="/logo.png" 
+            alt="Logo" 
+            width={120} 
+            height={40} 
+            className="h-8 w-auto object-contain brightness-[1.2] drop-shadow-sm" 
+          />
+        </div>
+
+        {/* Right side spacer to keep layout balanced */}
+        <div className="ml-auto flex items-center gap-2">
+           <div className="w-10" />
         </div>
       </div>
 

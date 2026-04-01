@@ -16,6 +16,7 @@ export default function MerchantNewOrdersPage() {
     const [loading, setLoading] = React.useState(true)
     const [isRefreshing, setIsRefreshing] = React.useState(false)
     const [kycStatus, setKycStatus] = React.useState<string>("PENDING")
+    const [registrationBonus, setRegistrationBonus] = React.useState<number>(0)
     const router = useRouter()
 
     const fetchAvailableOrders = async (isManualRefresh = false) => {
@@ -25,9 +26,10 @@ export default function MerchantNewOrdersPage() {
             } else {
                 setLoading(true)
             }
-            const [res, profileRes] = await Promise.all([
+            const [res, profileRes, settingsRes] = await Promise.all([
                 fetch("/api/merchant/orders/available"),
-                fetch("/api/merchant/profile")
+                fetch("/api/merchant/profile"),
+                fetch("/api/public/settings")
             ])
             
             if (res.ok) {
@@ -38,6 +40,11 @@ export default function MerchantNewOrdersPage() {
             if (profileRes.ok) {
                 const profileData = await profileRes.json()
                 setKycStatus(profileData.kycStatus)
+            }
+
+            if (settingsRes.ok) {
+                const settingsData = await settingsRes.json()
+                setRegistrationBonus(settingsData.registrationBonus || 0)
             }
         } catch (error) {
             console.error("Failed to fetch available orders:", error)
@@ -66,7 +73,11 @@ export default function MerchantNewOrdersPage() {
                         <div className="space-y-0.5 flex-1">
                             <h2 className="text-sm font-bold tracking-tight uppercase">KYC Information</h2>
                             <p className="text-muted-foreground font-medium text-[10px] leading-relaxed">
-                                You can currently place orders and earn profit. However, <strong>Identity Verification (KYC)</strong> will be required once you decide to withdraw your earnings.
+                                {registrationBonus > 0 ? (
+                                    <>Complete <strong>Identity Verification (KYC)</strong> to receive your <strong>৳{registrationBonus.toFixed(2)} BDT</strong> welcome bonus and unlock withdrawals.</>
+                                ) : (
+                                    <>You can currently place orders and earn profit. However, <strong>Identity Verification (KYC)</strong> will be required once you decide to withdraw your earnings.</>
+                                )}
                             </p>
                         </div>
                         <Button 
@@ -136,7 +147,7 @@ export default function MerchantNewOrdersPage() {
                                             </p>
                                         </div>
                                         <div className="space-y-1 p-2.5 rounded-lg bg-primary/5 border border-primary/20 col-span-2 md:col-span-1">
-                                            <p className="text-[10px] uppercase font-bold text-primary/80 tracking-tighter">Your Profit</p>
+                                            <p className="text-[10px] uppercase font-bold text-primary/80 tracking-tighter">Expected Profit</p>
                                             <p className="text-sm font-bold text-primary flex items-center gap-1.5">
                                                 <TrendingUp className="size-3.5" />
                                                 {formatCurrency(order.expectedProfit)}

@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { kycApiSchema } from "@/lib/validations";
+import { rateLimit } from "@/lib/rate-limit";
 
 export async function POST(req: Request) {
     try {
@@ -10,25 +12,32 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
 
+        const forwarded = req.headers.get("x-forwarded-for");
+        const ip = forwarded ? forwarded.split(/, /)[0] : "unknown";
+
+        if (!rateLimit(ip, "kyc_submit", 3, 60 * 60 * 1000)) { // 3 submissions per hour
+            return NextResponse.json({ error: "Too many KYC submissions. Please try again later." }, { status: 429 });
+        }
+
         const body = await req.json();
-        const { kycFullName, kycType, kycDocumentNumber, kycFrontImage, kycBackImage, kycSelfieImage } = body;
+        const parsed = kycApiSchema.safeParse(body);
 
-        if (!kycFullName || !kycType || !kycDocumentNumber || !kycFrontImage || !kycSelfieImage) {
-            return NextResponse.json({ error: "Missing required KYC fields" }, { status: 400 });
+        if (!parsed.success) {
+            return NextResponse.json({ error: parsed.error.errors[0].message }, { status: 400 });
         }
 
-        if ((kycType === "NID" || kycType === "DRIVING_LICENSE") && !kycBackImage) {
-            return NextResponse.json({ error: `Back image is required for ${kycType}` }, { status: 400 });
-        }
+        const { kycFullName, kycType, kycDocumentNumber, kycFrontImage, kycBackImage, kycSelfieImage } = parsed.data;
 
-        // Upload images to Cloudinary (sequentially to avoid timeouts)
+        // Upload images to Cloudinary (parallelized to reduce submission time)
         const { uploadImage } = await import("@/lib/cloudinary");
         
-        const frontUrl = await uploadImage(kycFrontImage, "kyc_documents");
-        const selfieUrl = await uploadImage(kycSelfieImage, "kyc_selfies");
-        const backUrl = (kycType === "NID" || kycType === "DRIVING_LICENSE")
-            ? await uploadImage(kycBackImage, "kyc_documents") 
-            : null;
+        const [frontUrl, selfieUrl, backUrl] = await Promise.all([
+            uploadImage(kycFrontImage, "kyc_documents"),
+            uploadImage(kycSelfieImage, "kyc_selfies"),
+            (kycType === "NID" || kycType === "DRIVING_LICENSE") && kycBackImage
+                ? uploadImage(kycBackImage, "kyc_documents") 
+                : Promise.resolve(null)
+        ]);
 
         const updatedUser = await (prisma.user.update as any)({
             where: { id: session.userId },
@@ -43,6 +52,10 @@ export async function POST(req: Request) {
                 kycSubmittedAt: new Date(),
                 kycNotes: null,
             },
+            select: {
+                id: true,
+                kycStatus: true,
+            }
         });
 
         return NextResponse.json(updatedUser);

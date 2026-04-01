@@ -45,6 +45,11 @@ export async function PATCH(
                 status: status === "APPROVED" ? "ACTIVE" : undefined,
                 ...(bonusToCredit > 0 && { registrationBonus: bonusToCredit }),
             },
+            select: {
+                id: true,
+                kycStatus: true,
+                status: true,
+            }
         });
 
         return NextResponse.json(updatedUser);

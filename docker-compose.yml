@@ -1,4 +1,24 @@
 services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: web_app
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      - postgres
+    environment:
+      # Database connection string needs to match the postgres container configuration
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/myapp_db?schema=public
+      - NEXT_PUBLIC_APP_URL=http://localhost:3000
+      # Add other required environment variables here:
+      # - JWT_SECRET=your_jwt_secret
+      # - NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=your_cloud_name
+      # - CLOUDINARY_API_KEY=your_api_key
+      # - CLOUDINARY_API_SECRET=your_api_secret
+
   postgres:
     image: postgres:alpine
     container_name: my_postgres

@@ -13,6 +13,7 @@ import {
   truncateAddress,
 } from "@/components/shared/data-table-toolbar"
 import { PaginationControls } from "@/components/shared/pagination-controls"
+import NextImage from "next/image"
 import {
   Table,
   TableBody,
@@ -222,6 +223,7 @@ export default function AdminWithdrawalsPage() {
                 icon={ArrowDownToLine}
               />
             ) : (
+            <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -321,6 +323,7 @@ export default function AdminWithdrawalsPage() {
                   ))}
                 </TableBody>
               </Table>
+            </div>
             )}
 
             {!loading && totalPages > 1 && (
@@ -394,10 +397,12 @@ export default function AdminWithdrawalsPage() {
                       <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1 self-start">
                         <QrCode className="size-3" /> Merchant Wallet QR Code
                       </p>
-                      <img
+                      <NextImage
                         src={detailItem.merchantWalletQrUrl}
                         alt="Merchant wallet QR code"
-                        className="w-40 h-40 object-contain rounded-lg border border-border/40 bg-white p-1"
+                        width={160}
+                        height={160}
+                        className="object-contain rounded-lg border border-border/40 bg-white p-1"
                       />
                     </div>
                   )}

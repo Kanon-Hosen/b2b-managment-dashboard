@@ -4,8 +4,13 @@ import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
 import { randomUUID } from "node:crypto";
 
+const JWT_SECRET_VALUE = process.env.JWT_SECRET;
+if (!JWT_SECRET_VALUE && process.env.NODE_ENV === "production") {
+    throw new Error("JWT_SECRET environment variable is required in production");
+}
+
 const JWT_SECRET = new TextEncoder().encode(
-    process.env.JWT_SECRET || "fallback-secret-for-dev-only-change-in-prod"
+    JWT_SECRET_VALUE || "dev-only-insecure-fallback-secret-change-this"
 );
 
 const ALGORITHM = "HS256";
