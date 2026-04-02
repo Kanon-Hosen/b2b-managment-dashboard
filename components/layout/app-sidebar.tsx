@@ -33,6 +33,14 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 
 const ICON_MAP: Record<string, React.ElementType> = {
   LayoutDashboard,
@@ -148,16 +156,26 @@ export function AppSidebar({ navItems, role, userName, userEmail }: AppSidebarPr
       {/* Logo */}
       <div
         className={cn(
-          "flex h-20 items-center border-b border-sidebar-border px-4",
+          "flex h-[72px] items-center border-b border-sidebar-border px-4",
           collapsed && "justify-center px-2"
         )}
       >
         <div className="flex items-center gap-2.5">
           <div className="flex items-center justify-center">
             {collapsed ? (
-              <Image src="/logo.png" alt="Logo" width={32} height={32} className="object-contain" />
+              <img
+                src="/pclogo.jpg?v=2"
+                alt="Logo"
+                className="h-10 w-auto object-contain transition-transform duration-300 hover:scale-110"
+              />
             ) : (
-              <Image src="/logo.png" alt="Logo" width={110} height={40} className="object-contain" />
+              <div className="flex items-center group cursor-pointer transition-all duration-300 hover:brightness-110">
+                <img
+                  src="/pclogo.jpg?v=2"
+                  alt="Logo"
+                  className="h-[68px] w-auto object-contain drop-shadow-[0_0_8px_rgba(var(--primary),0.2)] transition-transform duration-300 group-hover:scale-105"
+                />
+              </div>
             )}
           </div>
         </div>
@@ -241,9 +259,9 @@ export function AppSidebar({ navItems, role, userName, userEmail }: AppSidebarPr
             collapsed && "justify-center"
           )}
         >
-          <Avatar className="size-8">
-            <AvatarFallback className="bg-primary/10 text-primary text-xs font-medium">
-              {userName.slice(0, 2).toUpperCase()}
+          <Avatar className="size-8 border border-primary/10">
+            <AvatarFallback className="bg-primary/10 text-primary">
+              <User className="size-4" />
             </AvatarFallback>
           </Avatar>
           {!collapsed && (
@@ -304,42 +322,95 @@ export function AppSidebar({ navItems, role, userName, userEmail }: AppSidebarPr
         </button>
       </aside>
 
-      {/* Mobile header bar */}
-      <div className="fixed inset-x-0 top-0 z-40 flex h-16 items-center border-b border-border bg-card px-4 lg:hidden">
+      {/* Premium Mobile Header - Glassmorphism Design */}
+      <div className="fixed inset-x-0 top-0 z-50 flex h-[72px] items-center lg:hidden bg-background backdrop-blur-xl border-b border-primary/10 shadow-[0_4px_30px_rgba(0,0,0,0.03)] transition-all duration-300">
         {mounted && (
-          <div className="z-50">
+          <div className="relative flex items-center justify-between h-full w-full px-4">
+            {/* Left: Menu Trigger */}
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="size-10 rounded-xl hover:bg-accent/50">
-                  <Menu className="size-6 text-foreground/80" />
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-10 rounded-xl hover:bg-primary/10 hover:text-primary transition-all active:scale-95 group"
+                >
+                  <Menu className="size-6 text-muted-foreground group-hover:text-primary" />
                   <span className="sr-only">Open menu</span>
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="w-[260px] p-0 [&>button]:hidden">
+              <SheetContent side="left" className="w-[260px] p-0 [&>button]:hidden bg-sidebar">
                 <SheetTitle className="sr-only">Navigation</SheetTitle>
                 <div className="h-full" onClick={() => setMobileOpen(false)}>
                   {sidebarContent}
                 </div>
               </SheetContent>
             </Sheet>
+
+            {/* Center: Branding */}
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none">
+              <div className="flex items-center transition-all duration-300">
+                <img
+                  src="/pclogo.jpg?v=2"
+                  alt="Logo"
+                  className="h-[68px] w-auto object-contain drop-shadow-[0_0_15px_rgba(var(--primary),0.2)]"
+                />
+              </div>
+            </div>
+
+            {/* Right: User Profile (Actionable Dropdown) */}
+            <div className="flex items-center">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-10 rounded-xl hover:bg-primary/5 p-0.5 outline-none focus-visible:ring-0"
+                  >
+                    <Avatar className="size-8 border border-primary/10">
+                      <AvatarFallback className="bg-primary/10 text-primary">
+                        <User className="size-4" />
+                      </AvatarFallback>
+                    </Avatar>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56 mt-2 rounded-xl p-2 shadow-xl border-primary/10">
+                  <DropdownMenuLabel className="font-normal p-2">
+                    <div className="flex flex-col space-y-1">
+                      <p className="text-sm font-medium leading-none">{userName}</p>
+                      <p className="text-xs leading-none text-muted-foreground">
+                        {userEmail || role}
+                      </p>
+                    </div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    className="rounded-lg cursor-pointer flex items-center gap-2 py-2"
+                    onClick={() => window.location.href = role === 'admin' ? '/admin/settings' : '/settings'}
+                  >
+                    <Settings className="size-4" />
+                    <span>Settings</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    className="rounded-lg cursor-pointer flex items-center gap-2 py-2 text-destructive focus:bg-destructive/10 focus:text-destructive"
+                    onClick={async () => {
+                      try {
+                        await fetch("/api/auth/logout", { method: "POST" });
+                        window.location.href = "/login";
+                      } catch (error) {
+                        console.error("Logout failed:", error);
+                        window.location.href = "/login";
+                      }
+                    }}
+                  >
+                    <LogOut className="size-4" />
+                    <span>Log out</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </div>
         )}
-        
-        {/* Centered Logo Overlay */}
-        <div className="absolute inset-x-0 top-0 flex items-center justify-center h-16 pointer-events-none select-none">
-          <Image 
-            src="/logo.png" 
-            alt="Logo" 
-            width={120} 
-            height={40} 
-            className="h-8 w-auto object-contain brightness-[1.2] drop-shadow-sm" 
-          />
-        </div>
-
-        {/* Right side spacer to keep layout balanced */}
-        <div className="ml-auto flex items-center gap-2">
-           <div className="w-10" />
-        </div>
       </div>
 
       {/* Spacer for content offset */}

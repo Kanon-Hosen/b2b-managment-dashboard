@@ -156,11 +156,11 @@ export default function MerchantDashboardPage() {
               {currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
             </div>
             <div className="flex items-center gap-1.5 text-success text-[10px] font-black uppercase bg-success/5 border border-success/10 px-2 py-1 rounded-md">
-               <span className="size-1.5 rounded-full bg-success animate-pulse shrink-0"></span>
-               System: Operational
+              <span className="size-1.5 rounded-full bg-success animate-pulse shrink-0"></span>
+              System: Operational
             </div>
           </div>
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tighter flex items-center gap-2">
+          <h1 className="text-3xl sm:text-4xl lg:text-4xl font-black tracking-tighter flex items-center gap-2">
             {greeting}, <span className="text-primary italic">{userName.split(' ')[0]}</span>
           </h1>
           <p className="text-muted-foreground/80 text-xs sm:text-sm font-bold mt-1">Here's an overview of your trading activity for today.</p>
@@ -243,41 +243,41 @@ export default function MerchantDashboardPage() {
 
         {/* Secondary Stats Grid */}
         <div className="md:col-span-12 lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-6">
-           <div className="bg-card border border-border/60 rounded-3xl p-6 flex flex-col justify-between hover:border-primary/40 transition-all group shadow-sm">
-             <div className="size-12 rounded-2xl bg-success/10 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                <TrendingUp className="size-6 text-success" />
-             </div>
-             <div>
-               <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-1">Total Profit</p>
-               <p className="text-2xl font-black">{formatCurrency(stats.totalProfit)}</p>
-               <div className="flex items-center gap-1 mt-2 text-[10px] font-bold text-success">
-                  <ArrowUpRight className="size-3" />
-                  <span>Verified Earnings</span>
-               </div>
-             </div>
-           </div>
+          <div className="bg-card border border-border/60 rounded-3xl p-6 flex flex-col justify-between hover:border-primary/40 transition-all group shadow-sm">
+            <div className="size-12 rounded-2xl bg-success/10 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+              <TrendingUp className="size-6 text-success" />
+            </div>
+            <div>
+              <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-1">Total Profit</p>
+              <p className="text-2xl font-black">{formatCurrency(stats.totalProfit)}</p>
+              <div className="flex items-center gap-1 mt-2 text-[10px] font-bold text-success">
+                <ArrowUpRight className="size-3" />
+                <span>Verified Earnings</span>
+              </div>
+            </div>
+          </div>
 
-           <div className="bg-card border border-border/60 rounded-3xl p-6 flex flex-col justify-between hover:border-primary/40 transition-all group shadow-sm">
-             <div className="size-12 rounded-2xl bg-primary/10 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                <Activity className="size-6 text-primary" />
-             </div>
-             <div>
-               <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-1">Total Volume</p>
-               <p className="text-2xl font-black">{formatCurrency(stats.totalVolume)}</p>
-               <p className="text-[10px] font-bold text-muted-foreground/60 mt-2 uppercase tracking-tighter">System Aggregate</p>
-             </div>
-           </div>
+          <div className="bg-card border border-border/60 rounded-3xl p-6 flex flex-col justify-between hover:border-primary/40 transition-all group shadow-sm">
+            <div className="size-12 rounded-2xl bg-primary/10 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+              <Activity className="size-6 text-primary" />
+            </div>
+            <div>
+              <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-1">Total Volume</p>
+              <p className="text-2xl font-black">{formatCurrency(stats.totalVolume)}</p>
+              <p className="text-[10px] font-bold text-muted-foreground/60 mt-2 uppercase tracking-tighter">System Aggregate</p>
+            </div>
+          </div>
 
-           <div className="bg-card border border-border/60 rounded-3xl p-6 flex flex-col justify-between hover:border-primary/40 transition-all group shadow-sm">
-             <div className="size-12 rounded-2xl bg-warning/10 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                <ShieldCheck className="size-6 text-warning" />
-             </div>
-             <div>
-               <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-1">Success Rate</p>
-               <p className="text-2xl font-black">98.2%</p>
-               <p className="text-[10px] font-bold text-muted-foreground/60 mt-2 uppercase tracking-tighter">Reputation Score</p>
-             </div>
-           </div>
+          <div className="bg-card border border-border/60 rounded-3xl p-6 flex flex-col justify-between hover:border-primary/40 transition-all group shadow-sm">
+            <div className="size-12 rounded-2xl bg-warning/10 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+              <ShieldCheck className="size-6 text-warning" />
+            </div>
+            <div>
+              <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-1">Success Rate</p>
+              <p className="text-2xl font-black">98.2%</p>
+              <p className="text-[10px] font-bold text-muted-foreground/60 mt-2 uppercase tracking-tighter">Reputation Score</p>
+            </div>
+          </div>
         </div>
       </div>
 

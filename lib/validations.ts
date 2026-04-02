@@ -58,3 +58,20 @@ export const resetPinApiSchema = z.object({
     code: z.string().length(6).regex(/^\d+$/, "Verification code must be 6 digits"),
     newPin: z.string().length(4).regex(/^\d+$/, "New PIN must be 4 digits"),
 });
+
+// Admin Order Validation
+export const orderApiSchema = z.object({
+    productName: z.string().min(2, "Product name is required"),
+    quantity: z.number().int().positive("Quantity must be a positive integer"),
+    unitPrice: z.number().positive("Unit price must be positive"),
+    profitPercentage: z.number().min(0, "Profit percentage cannot be negative"),
+    targetType: z.enum(["all", "specific"]),
+    merchantIds: z.array(z.string()).optional(),
+});
+
+// Merchant Withdrawal Validation
+export const withdrawalApiSchema = z.object({
+    amount: z.number().positive("Amount must be positive"),
+    methodId: z.string().min(1, "Withdrawal method is required"),
+    pin: z.string().length(4).regex(/^\d+$/, "Invalid PIN format"),
+});

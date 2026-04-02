@@ -33,11 +33,20 @@ export async function POST(req: Request) {
         }
 
         const body = await req.json();
-        const { amount, methodId, notes, pin } = body;
-
-        if (!amount || !methodId) {
-            return NextResponse.json({ error: "Amount and method are required" }, { status: 400 });
+        
+        // Audit: Input Hardening with Zod
+        const { withdrawalApiSchema } = await import("@/lib/validations");
+        const validatedData = withdrawalApiSchema.safeParse(body);
+        
+        if (!validatedData.success) {
+            return NextResponse.json({ 
+                error: "Invalid input data", 
+                details: validatedData.error.errors.map(e => e.message) 
+            }, { status: 400 });
         }
+
+        const { amount, methodId, pin } = validatedData.data;
+        const notes = body.notes; // Optional field
 
         // Fetch settings and method first to handle currency conversion
         const [settings, method, user] = await Promise.all([

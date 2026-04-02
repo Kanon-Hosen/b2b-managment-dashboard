@@ -1,6 +1,5 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  output: "standalone",
   typescript: {
     // TypeScript errors MUST be caught at build time — do not ignore them
     ignoreBuildErrors: false,

@@ -814,13 +814,13 @@ export default function MerchantProfilePage() {
               </CardHeader>
               <CardContent className="p-0 flex flex-col">
                 <div className="overflow-y-auto max-h-[360px] p-6 space-y-3">
-                  {methods.length === 0 ? (
+                  {methods.filter(m => m.type !== 'USDT').length === 0 ? (
                     <div className="h-full flex flex-col items-center justify-center text-center opacity-30 py-10">
                       <Smartphone className="size-10 mb-3" />
                       <p className="text-xs font-black uppercase tracking-widest">No local accounts mapped</p>
                     </div>
                   ) : (
-                    methods.map(m => (
+                    methods.filter(m => m.type !== 'USDT').map(m => (
                       <div key={m.id} className="flex items-center justify-between p-3 rounded-xl bg-muted/10 border border-border/40 hover:bg-muted/30 transition-colors group">
                         <div className="flex items-center gap-3">
                           <div className={`size-8 rounded-lg flex items-center justify-center text-[9px] font-black text-white shadow-sm transition-transform group-hover:scale-105 ${m.type === 'BKASH' ? 'bg-[#E3106D]' : 'bg-[#EF4A23]'}`}>

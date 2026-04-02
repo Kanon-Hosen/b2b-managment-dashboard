@@ -1,0 +1,47 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - img "Logo" [ref=e6]
+    - generic [ref=e7]:
+      - generic [ref=e8]:
+        - generic [ref=e9]: Welcome Back
+        - generic [ref=e10]: Enter credentials for terminal access
+      - generic [ref=e11]:
+        - generic [ref=e13]:
+          - img [ref=e15]
+          - paragraph [ref=e18]: Invalid credentials
+        - generic [ref=e20]:
+          - img [ref=e22]
+          - paragraph [ref=e25]:
+            - text: New accounts require
+            - strong [ref=e26]: admin approval
+            - text: before you can sign in.
+        - generic [ref=e27]:
+          - generic [ref=e28]:
+            - generic [ref=e29]: Email
+            - generic [ref=e30]:
+              - img [ref=e31]
+              - textbox "name@example.com" [ref=e34]: merchant@test.com
+          - generic [ref=e35]:
+            - generic [ref=e36]:
+              - generic [ref=e37]: Password
+              - button "Forgot Password?" [ref=e38]
+            - generic [ref=e39]:
+              - img [ref=e40]
+              - textbox "Enter your password" [ref=e43]: password123
+              - button "Toggle password" [ref=e44]:
+                - img [ref=e45]
+                - generic [ref=e48]: Toggle password
+          - button "Sign In" [ref=e49]:
+            - text: Sign In
+            - img
+        - generic [ref=e50]:
+          - text: Don't have an account?
+          - button "Register now" [ref=e51]
+    - paragraph [ref=e52]: Secured with enterprise-grade encryption
+  - button "Open Next.js Dev Tools" [ref=e58] [cursor=pointer]:
+    - img [ref=e59]
+  - alert [ref=e62]
+```

@@ -18,7 +18,6 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form"
-import Logo from "@/public/logo.png";
 import Image from "next/image"
 
 const loginSchema = z.object({
@@ -51,7 +50,7 @@ export default function LoginPage() {
     fetch("/api/public/settings")
       .then(r => r.ok ? r.json() : null)
       .then(d => { if (d?.registrationBonus > 0) setRegistrationBonus(d.registrationBonus) })
-      .catch(() => {})
+      .catch(() => { })
   }, [])
 
   const loginForm = useForm<LoginValues>({
@@ -141,8 +140,12 @@ export default function LoginPage() {
       <div className="w-full max-w-md animate-in fade-in zoom-in duration-500">
         {/* Logo */}
         <div className="mb-6 flex flex-col items-center gap-3">
-          <div className="relative size-16 sm:size-24 mb-2">
-            <Image src={Logo} alt="Logo" fill className="object-contain brightness-[1.1] drop-shadow-md" priority />
+          <div className="relative size-28 sm:size-40 mb-2 flex items-center justify-center transition-all duration-500 hover:scale-110 active:scale-95 group">
+            <img
+              src="/pclogo.jpg?v=2"
+              alt="Logo"
+              className="h-32 w-auto object-contain brightness-[1.1] drop-shadow-[0_12px_24px_rgba(var(--primary),0.25)] transition-all duration-300 group-hover:brightness-125"
+            />
           </div>
         </div>
 

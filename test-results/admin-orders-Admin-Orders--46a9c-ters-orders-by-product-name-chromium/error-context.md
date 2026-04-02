@@ -3,45 +3,45 @@
 ```yaml
 - generic [active] [ref=e1]:
   - generic [ref=e3]:
-    - img "Logo" [ref=e5]
-    - generic [ref=e6]:
-      - generic [ref=e7]:
-        - generic [ref=e8]: Welcome back
-        - generic [ref=e9]: Enter your credentials to access your portal
-      - generic [ref=e10]:
-        - generic [ref=e12]:
-          - img [ref=e14]
-          - paragraph [ref=e17]: Invalid credentials
-        - generic [ref=e19]:
-          - img [ref=e21]
-          - paragraph [ref=e24]:
+    - img "Logo" [ref=e6]
+    - generic [ref=e7]:
+      - generic [ref=e8]:
+        - generic [ref=e9]: Welcome Back
+        - generic [ref=e10]: Enter credentials for terminal access
+      - generic [ref=e11]:
+        - generic [ref=e13]:
+          - img [ref=e15]
+          - paragraph [ref=e18]: Invalid credentials
+        - generic [ref=e20]:
+          - img [ref=e22]
+          - paragraph [ref=e25]:
             - text: New accounts require
-            - strong [ref=e25]: admin approval
+            - strong [ref=e26]: admin approval
             - text: before you can sign in.
-        - generic [ref=e26]:
-          - generic [ref=e27]:
-            - generic [ref=e28]: Email
-            - generic [ref=e29]:
-              - img [ref=e30]
-              - textbox "name@example.com" [ref=e33]: admin@test.com
-          - generic [ref=e34]:
-            - generic [ref=e35]:
-              - generic [ref=e36]: Password
-              - button "Forgot Password?" [ref=e37]
-            - generic [ref=e38]:
-              - img [ref=e39]
-              - textbox "Enter your password" [ref=e42]: admin123
-              - button "Toggle password" [ref=e43]:
-                - img [ref=e44]
-                - generic [ref=e47]: Toggle password
-          - button "Sign In" [ref=e48]:
+        - generic [ref=e27]:
+          - generic [ref=e28]:
+            - generic [ref=e29]: Email
+            - generic [ref=e30]:
+              - img [ref=e31]
+              - textbox "name@example.com" [ref=e34]: admin@test.com
+          - generic [ref=e35]:
+            - generic [ref=e36]:
+              - generic [ref=e37]: Password
+              - button "Forgot Password?" [ref=e38]
+            - generic [ref=e39]:
+              - img [ref=e40]
+              - textbox "Enter your password" [ref=e43]: admin123
+              - button "Toggle password" [ref=e44]:
+                - img [ref=e45]
+                - generic [ref=e48]: Toggle password
+          - button "Sign In" [ref=e49]:
             - text: Sign In
             - img
-        - generic [ref=e49]:
+        - generic [ref=e50]:
           - text: Don't have an account?
-          - button "Register now" [ref=e50]
-    - paragraph [ref=e51]: Secured with enterprise-grade encryption
-  - button "Open Next.js Dev Tools" [ref=e57] [cursor=pointer]:
-    - img [ref=e58]
-  - alert [ref=e61]
+          - button "Register now" [ref=e51]
+    - paragraph [ref=e52]: Secured with enterprise-grade encryption
+  - button "Open Next.js Dev Tools" [ref=e58] [cursor=pointer]:
+    - img [ref=e59]
+  - alert [ref=e62]
 ```

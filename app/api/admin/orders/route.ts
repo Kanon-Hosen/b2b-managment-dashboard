@@ -12,6 +12,18 @@ export async function POST(request: Request) {
         }
 
         const body = await request.json();
+        
+        // Audit: Input Hardening with Zod
+        const { orderApiSchema } = await import("@/lib/validations");
+        const validatedData = orderApiSchema.safeParse(body);
+        
+        if (!validatedData.success) {
+            return NextResponse.json({ 
+                error: "Invalid input data", 
+                details: validatedData.error.errors.map(e => e.message) 
+            }, { status: 400 });
+        }
+
         const {
             productName,
             quantity,
@@ -19,7 +31,7 @@ export async function POST(request: Request) {
             profitPercentage,
             targetType,
             merchantIds,
-        } = body;
+        } = validatedData.data;
 
         const totalAmount = quantity * unitPrice;
         const expectedProfit = totalAmount * (profitPercentage / 100);
@@ -107,19 +119,29 @@ export async function GET(request: Request) {
         }
 
         if (search) {
+            // First, find merchants matching the search term to include their orders
+            const matchedMerchants = await prisma.user.findMany({
+                where: {
+                    OR: [
+                        { name: { contains: search, mode: "insensitive" } },
+                        { email: { contains: search, mode: "insensitive" } },
+                    ],
+                },
+                select: { id: true },
+            });
+            const matchedMerchantIds = matchedMerchants.map((m) => m.id);
+
             whereClause.AND.push({
                 OR: [
-                    { id: { contains: search, mode: 'insensitive' } },
-                    { productName: { contains: search, mode: 'insensitive' } },
-                    {
-                        merchant: {
-                            OR: [
-                                { name: { contains: search, mode: 'insensitive' } },
-                                { email: { contains: search, mode: 'insensitive' } }
-                            ]
-                        }
-                    }
-                ]
+                    { id: { contains: search, mode: "insensitive" } },
+                    { productName: { contains: search, mode: "insensitive" } },
+                    ...(matchedMerchantIds.length > 0
+                        ? [
+                            { merchantId: { in: matchedMerchantIds } },
+                            { allowedMerchants: { hasSome: matchedMerchantIds } },
+                        ]
+                        : []),
+                ],
             });
         }
 
