@@ -15,7 +15,19 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: 'Amazon Merchant - Order & Payment Management',
-  description: 'B2B Admin-Controlled Order & Manual USDT Payment System',
+  description: 'B2B Admin-Controlled Order & Manual USDT Payment System for modern merchants.',
+  keywords: ['B2B', 'Merchant Management', 'Order Tracking', 'Withdrawals', 'Crypto Dashboard'],
+  authors: [{ name: 'Admin Team' }],
+  robots: {
+    index: false,
+    follow: false,
+    nocache: true,
+  },
+  openGraph: {
+    title: 'Amazon Merchant - Order & Payment Management',
+    description: 'B2B Admin-Controlled Order & Manual USDT Payment System',
+    type: 'website',
+  },
   icons: {
     icon: '/logo.png?v=3',
     apple: '/logo.png?v=3',
