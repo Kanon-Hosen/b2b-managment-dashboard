@@ -58,6 +58,7 @@ export default function MerchantDashboardPage() {
 
   const greeting = React.useMemo(() => {
     const hour = currentTime.getHours()
+    if (hour < 5 || hour >= 22) return "Good Night"
     if (hour < 12) return "Good Morning"
     if (hour < 18) return "Good Afternoon"
     return "Good Evening"
