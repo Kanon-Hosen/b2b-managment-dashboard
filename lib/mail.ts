@@ -16,7 +16,7 @@ export async function sendPasswordResetEmail(email: string, token: string) {
 
     try {
         const { data, error } = await resend.emails.send({
-            from: 'Acme <onboarding@resend.dev>', // Update this with a verified domain if needed
+            from: 'Amazon Merchant <noreply@amazon-merchant.online>', // Updated with your verified domain
             to: email,
             subject: 'Your Password Reset Token',
             html: `
@@ -52,7 +52,7 @@ export async function sendPinResetEmail(email: string, token: string) {
 
     try {
         const { data, error } = await resend.emails.send({
-            from: 'Acme <onboarding@resend.dev>', // Update this with a verified domain if needed
+            from: 'Amazon Merchant <noreply@amazon-merchant.online>', // Updated with your verified domain
             to: email,
             subject: 'Your Withdrawal PIN Reset Code',
             html: `
