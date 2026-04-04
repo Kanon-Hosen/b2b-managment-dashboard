@@ -74,7 +74,7 @@ export default function MerchantNewOrdersPage() {
                             <h2 className="text-sm font-bold tracking-tight uppercase">KYC Information</h2>
                             <p className="text-muted-foreground font-medium text-[10px] leading-relaxed">
                                 {registrationBonus > 0 ? (
-                                    <>Complete <strong>Identity Verification (KYC)</strong> to receive your <strong>৳{registrationBonus.toFixed(2)} BDT</strong> welcome bonus and unlock withdrawals.</>
+                                    <>Complete <strong>Identity Verification (KYC)</strong> to receive your <strong>৳{registrationBonus.toFixed(0)} BDT</strong> welcome bonus and unlock withdrawals.</>
                                 ) : (
                                     <>You can currently place orders and earn profit. However, <strong>Identity Verification (KYC)</strong> will be required once you decide to withdraw your earnings.</>
                                 )}
@@ -125,7 +125,7 @@ export default function MerchantNewOrdersPage() {
                                             #{order.id.slice(0, 8)}
                                         </span>
                                     </div>
-                                    <h3 className="text-lg font-black tracking-tight mb-3 group-hover:text-primary transition-colors">
+                                    <h3 className="text-lg font-black tracking-tight mb-3 truncate group-hover:text-primary transition-colors" title={order.productName}>
                                         {order.productName}
                                     </h3>
                                 </div>

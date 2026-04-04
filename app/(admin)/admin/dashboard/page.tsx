@@ -171,8 +171,7 @@ export default function AdminDashboardPage() {
             <div>
               <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary/80 mb-2">Total Managed Volume</p>
               <h3 className="text-3xl xs:text-4xl sm:text-5xl font-black tracking-tight flex items-baseline gap-2">
-                {formatCurrency(stats.totalRevenue).split('.')[0]}
-                <span className="text-lg sm:text-xl opacity-60 font-bold">.{formatCurrency(stats.totalRevenue).split('.')[1] || '00'}</span>
+                {formatCurrency(stats.totalRevenue)}
               </h3>
             </div>
 

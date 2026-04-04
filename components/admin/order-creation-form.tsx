@@ -317,7 +317,7 @@ export function OrderCreationForm({ onSuccess, initialData }: OrderCreationFormP
                         <div className="space-y-2">
                             <FormLabel>Total Amount</FormLabel>
                             <div className="h-10 px-3 py-2 rounded-md border border-input bg-muted flex items-center font-semibold text-foreground">
-                                ৳{totalAmount.toFixed(2)}
+                                ৳{totalAmount.toFixed(0)}
                             </div>
                         </div>
                         <FormField
@@ -338,7 +338,7 @@ export function OrderCreationForm({ onSuccess, initialData }: OrderCreationFormP
                     {/* Expected Profit highlight */}
                     <div className="flex items-center justify-between rounded-lg border border-primary/20 bg-primary/5 px-4 py-3">
                         <span className="text-sm font-medium text-muted-foreground">Expected Profit</span>
-                        <span className="text-lg font-bold text-primary">৳{expectedProfit.toFixed(2)}</span>
+                        <span className="text-lg font-bold text-primary">৳{expectedProfit.toFixed(0)}</span>
                     </div>
                 </div>
 

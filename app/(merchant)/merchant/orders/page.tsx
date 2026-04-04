@@ -122,9 +122,9 @@ export default function MerchantOrdersPage() {
                           <Clock className="size-3" /> {formatDate(order.createdAt)}
                         </div>
                       </TableCell>
-                      <TableCell className="align-middle">
+                      <TableCell className="align-middle max-w-[150px] sm:max-w-[250px] lg:max-w-[350px]">
                         <div className="flex flex-col">
-                          <span className="font-bold text-sm tracking-tight">{order.productName}</span>
+                          <span className="font-bold text-sm tracking-tight truncate" title={order.productName}>{order.productName}</span>
                           <Badge variant="secondary" className="w-fit h-4 text-[9px] px-1 bg-muted font-medium mt-1">
                             Qty: {order.quantity}
                           </Badge>

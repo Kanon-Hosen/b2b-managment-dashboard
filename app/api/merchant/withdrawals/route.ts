@@ -115,7 +115,7 @@ export async function POST(req: Request) {
 
         // Validation against minimum (always in BDT)
         if (isNaN(roundedAmountBDT) || roundedAmountBDT < bdtMin) {
-            const minLabel = isUsdt ? `$${(bdtMin / rate).toFixed(2)} USDT` : `৳${bdtMin.toFixed(2)}`;
+            const minLabel = isUsdt ? `$${(bdtMin / rate).toFixed(2)} USDT` : `৳${bdtMin.toFixed(0)}`;
             return NextResponse.json({ error: `Minimum withdrawal amount is ${minLabel}` }, { status: 400 });
         }
 

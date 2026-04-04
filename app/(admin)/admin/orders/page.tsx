@@ -304,8 +304,8 @@ export default function AdminOrdersPage() {
                           <TableCell className="align-middle">
                             {renderMerchantName(order)}
                           </TableCell>
-                          <TableCell className="align-middle">
-                            <p className="font-medium text-sm leading-none">{order.productName}</p>
+                          <TableCell className="align-middle max-w-[200px] sm:max-w-[300px] lg:max-w-[400px]">
+                            <p className="font-medium text-sm leading-tight truncate" title={order.productName}>{order.productName}</p>
                             <p className="text-[10px] text-muted-foreground mt-1 lowercase">Qty: {order.quantity}</p>
                           </TableCell>
                           <TableCell className="text-right align-middle font-bold text-xs">

@@ -136,13 +136,13 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 dark:bg-zinc-950 p-4">
+    <div className="flex min-h-screen items-center justify-center bg-white dark:bg-zinc-950 p-4">
       <div className="w-full max-w-md animate-in fade-in zoom-in duration-500">
         {/* Logo */}
-        <div className="mb-6 flex flex-col items-center gap-3">
+        <div className=" flex flex-col items-center gap-0">
           <div className="relative size-28 sm:size-40 mb-2 flex items-center justify-center transition-all duration-500 hover:scale-110 active:scale-95 group">
             <img
-              src="/pclogo.jpg?v=2"
+              src="/logo.jpg?v=2"
               alt="Logo"
               className="h-32 w-auto object-contain brightness-[1.1] drop-shadow-[0_12px_24px_rgba(var(--primary),0.25)] transition-all duration-300 group-hover:brightness-125"
             />

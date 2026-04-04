@@ -205,12 +205,12 @@ export default function OrderApprovalsPage() {
                                     ) : orders.length > 0 ? (
                                         orders.map((order) => (
                                             <TableRow key={order.id} className="hover:bg-muted/20 border-border/60 transition-colors">
-                                                <TableCell className="align-middle">
+                                                <TableCell className="align-middle max-w-[200px] sm:max-w-[250px] lg:max-w-[350px]">
                                                     <span className="text-[10px] text-muted-foreground block leading-none mb-1 uppercase tracking-tighter">
                                                         {formatDate(order.createdAt)}
                                                     </span>
                                                     <div className="font-mono text-xs mb-1">#{order.id.slice(0, 8)}...</div>
-                                                    <div className="font-bold text-sm tracking-tight">{order.productName}</div>
+                                                    <div className="font-bold text-sm tracking-tight truncate" title={order.productName}>{order.productName}</div>
                                                 </TableCell>
                                                 <TableCell className="align-middle">
                                                     <div className="flex flex-col gap-1">
@@ -331,9 +331,9 @@ export default function OrderApprovalsPage() {
                                             <Clock className="size-3" /> Submitted {formatDate(selectedOrder.updatedAt)}
                                         </div>
                                     </div>
-                                    <DialogTitle className="text-2xl font-black tracking-tight flex items-center gap-3">
-                                        {selectedOrder.productName}
-                                        <span className="text-muted-foreground font-mono text-sm font-normal">#{selectedOrder.id.slice(0, 8)}</span>
+                                    <DialogTitle className="text-2xl font-black tracking-tight flex items-center gap-3 w-full overflow-hidden">
+                                        <span className="truncate" title={selectedOrder.productName}>{selectedOrder.productName}</span>
+                                        <span className="text-muted-foreground font-mono text-sm font-normal shrink-0">#{selectedOrder.id.slice(0, 8)}</span>
                                     </DialogTitle>
                                 </DialogHeader>
                             </div>

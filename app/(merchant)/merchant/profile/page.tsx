@@ -907,7 +907,7 @@ export default function MerchantProfilePage() {
               <div className="p-6 md:px-10 rounded-2xl bg-gradient-to-br from-primary to-primary/80 shadow-lg border-2 border-primary-foreground/10 text-primary-foreground flex flex-col items-center justify-center text-center flex-1 md:max-w-xs relative overflow-hidden">
                 <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl -mr-10 -mt-10" />
                 <span className="text-[11px] font-black uppercase tracking-widest opacity-80 mb-2">Total Accumulated</span>
-                <span className="text-4xl md:text-5xl font-black drop-shadow-sm tracking-tighter">৳{referralEarnings.toFixed(2)}</span>
+                <span className="text-4xl md:text-5xl font-black drop-shadow-sm tracking-tighter">৳{referralEarnings.toFixed(0)}</span>
                 <Badge variant="secondary" className="mt-4 bg-white/20 hover:bg-white/30 text-white border-none font-bold text-[10px]">
                   LIFETIME REVENUE
                 </Badge>
@@ -962,7 +962,7 @@ export default function MerchantProfilePage() {
                             </Badge>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-xs font-black text-primary">
-                            ৳{(user.generatedCommission || 0).toFixed(2)}
+                            ৳{(user.generatedCommission || 0).toFixed(0)}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-right text-xs text-muted-foreground font-semibold">
                             {new Date(user.createdAt).toLocaleDateString()}

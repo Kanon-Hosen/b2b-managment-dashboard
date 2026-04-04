@@ -164,14 +164,14 @@ export function AppSidebar({ navItems, role, userName, userEmail }: AppSidebarPr
           <div className="flex items-center justify-center">
             {collapsed ? (
               <img
-                src="/pclogo.jpg?v=2"
+                src="/logo.jpg?v=2"
                 alt="Logo"
                 className="h-10 w-auto object-contain transition-transform duration-300 hover:scale-110"
               />
             ) : (
               <div className="flex items-center group cursor-pointer transition-all duration-300 hover:brightness-110">
                 <img
-                  src="/pclogo.jpg?v=2"
+                  src="/logo.jpg?v=2"
                   alt="Logo"
                   className="h-[68px] w-auto object-contain drop-shadow-[0_0_8px_rgba(var(--primary),0.2)] transition-transform duration-300 group-hover:scale-105"
                 />

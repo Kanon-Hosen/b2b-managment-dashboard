@@ -190,7 +190,7 @@ export default function MerchantDashboardPage() {
               </div>
               <p className="text-muted-foreground font-medium text-[10px] sm:text-[11px] leading-relaxed max-w-2xl">
                 {registrationBonus > 0 ? (
-                  <>Your <strong>৳{registrationBonus.toFixed(2)} BDT</strong> welcome bonus is currently locked. Complete your KYC verification now to claim it and enable withdrawal permissions across the terminal.</>
+                  <>Your <strong>৳{registrationBonus.toFixed(0)} BDT</strong> welcome bonus is currently locked. Complete your KYC verification now to claim it and enable withdrawal permissions across the terminal.</>
                 ) : (
                   <>Full access to withdrawals is currently restricted. Please complete your <strong>Identity Verification (KYC)</strong> to unlock all merchant features.</>
                 )}
@@ -220,8 +220,7 @@ export default function MerchantDashboardPage() {
             <div>
               <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary mb-2">Portfolio Value</p>
               <h3 className="text-3xl xs:text-4xl sm:text-5xl font-black tracking-tight flex items-baseline gap-2">
-                {formatCurrency(stats.balance).split('.')[0]}
-                <span className="text-lg sm:text-xl opacity-60 font-bold">.{formatCurrency(stats.balance).split('.')[1] || '00'}</span>
+                {formatCurrency(stats.balance)}
               </h3>
             </div>
 
@@ -232,7 +231,7 @@ export default function MerchantDashboardPage() {
                   <ChevronRight className="size-4" />
                 </Button>
               </Link>
-              <Link href="/merchant/withdraw">
+              <Link href="/merchant/withdrawals">
                 <Button variant="outline" className="border-white/20 bg-white/5 hover:bg-white cursor-pointer text-white font-black text-xs h-11 px-5 rounded-2xl gap-2 backdrop-blur-md">
                   Withdraw
                   <ArrowDownToLine className="size-4" />
@@ -320,7 +319,7 @@ export default function MerchantDashboardPage() {
                   <p className="text-[10px] text-muted-foreground font-medium">New Drops</p>
                 </div>
               </Link>
-              <Link href="/merchant/withdraw" className="group">
+              <Link href="/merchant/withdrawals" className="group">
                 <div className="bg-warning/5 hover:bg-warning/10 border border-warning/10 rounded-2xl p-4 transition-all hover:-translate-y-1">
                   <ArrowDownToLine className="size-6 text-warning mb-2 group-hover:translate-y-1 transition-transform" />
                   <p className="text-sm font-black">Withdraw</p>

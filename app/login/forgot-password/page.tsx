@@ -126,7 +126,7 @@ export default function ForgotPasswordPage() {
             <div className="w-full max-w-md animate-in fade-in zoom-in duration-500">
                 <div className="mb-8 flex flex-col items-center gap-3 transition-all duration-500 hover:scale-105 active:scale-95 group text-center">
                     <img
-                        src="/pclogo.jpg?v=2"
+                        src="/logo.jpeg?v=2"
                         alt="Logo"
                         className="h-32 w-auto object-contain transition-all duration-300 drop-shadow-[0_12px_24px_rgba(var(--primary),0.2)] group-hover:brightness-110"
                     />
