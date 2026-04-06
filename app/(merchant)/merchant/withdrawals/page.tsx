@@ -143,8 +143,8 @@ export default function MerchantWithdrawalsPage() {
                             </Button>
                           </DialogTrigger>
                           <DialogContent className="sm:max-w-[425px]">
-                            <DialogHeader className="pt-2">
-                              <div className="mx-auto w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-4">
+                            <DialogHeader className="pt-2 sm:pt-4">
+                              <div className="mx-auto w-10 h-10 sm:w-12 sm:h-12 bg-primary/10 rounded-full flex items-center justify-center mb-2 sm:mb-4">
                                 <ArrowDownToLine className="size-6 text-primary" />
                               </div>
                               <DialogTitle className="text-2xl font-black tracking-tight text-center">New Request</DialogTitle>
@@ -161,7 +161,7 @@ export default function MerchantWithdrawalsPage() {
                               )}
                             </DialogHeader>
                             <form
-                              className="space-y-5 mt-4"
+                              className="space-y-4 mt-2 sm:mt-4"
                               onSubmit={async (e) => {
                                 e.preventDefault()
                                 const formData = new FormData(e.currentTarget)
@@ -227,7 +227,7 @@ export default function MerchantWithdrawalsPage() {
                                 const bdtBalance = profile?.balance ?? 0
                                 const usdtBalance = bdtBalance / rate
                                 return (
-                                  <div className="space-y-2.5">
+                                  <div className="space-y-2">
                                     <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 sm:gap-4">
                                       <Label htmlFor="wd-amount" className="font-bold text-sm tracking-tight">Withdrawal Amount ({currencyLabel})</Label>
                                       {profile && (
@@ -255,7 +255,7 @@ export default function MerchantWithdrawalsPage() {
                                         placeholder={minAmount.toFixed(2)}
                                         step="0.01"
                                         min={parseFloat(minAmount.toFixed(2))}
-                                        className="pl-12 font-black text-2xl h-16 rounded-2xl border-border/60 bg-muted/5 focus:bg-background transition-all"
+                                        className="pl-12 font-black text-xl sm:text-2xl h-14 sm:h-16 rounded-2xl border-border/60 bg-muted/5 focus:bg-background transition-all"
                                         required
                                       />
                                     </div>
@@ -277,7 +277,7 @@ export default function MerchantWithdrawalsPage() {
                                   required 
                                   onValueChange={(val) => setSelectedMethodId(val)}
                                 >
-                                  <SelectTrigger className="h-16 font-bold rounded-2xl border-border/60 bg-muted/5 focus:bg-background transition-all">
+                                  <SelectTrigger className="h-14 sm:h-16 font-bold rounded-2xl border-border/60 bg-muted/5 focus:bg-background transition-all">
                                     <SelectValue placeholder="Select an approved channel" />
                                   </SelectTrigger>
                                   <SelectContent>
@@ -352,7 +352,7 @@ export default function MerchantWithdrawalsPage() {
                                 <Input
                                   id="wd-notes"
                                   name="notes"
-                                  className="h-14 rounded-2xl border-border/60 bg-muted/5 focus:bg-background transition-all"
+                                  className="h-12 sm:h-14 rounded-2xl border-border/60 bg-muted/5 focus:bg-background transition-all"
                                   placeholder="e.g. For March expenses"
                                 />
                               </div>
@@ -368,7 +368,7 @@ export default function MerchantWithdrawalsPage() {
                                   type="password"
                                   required
                                   maxLength={4}
-                                  className="h-16 rounded-2xl tracking-[1.5em] font-black text-3xl text-center placeholder:tracking-normal placeholder:font-bold placeholder:text-base border-rose-500/20 bg-rose-500/5 focus:bg-background focus:ring-rose-500/20 transition-all"
+                                  className="h-14 sm:h-16 rounded-2xl tracking-[1.5em] font-black text-2xl sm:text-3xl text-center placeholder:tracking-normal placeholder:font-bold placeholder:text-base border-rose-500/20 bg-rose-500/5 focus:bg-background focus:ring-rose-500/20 transition-all"
                                   placeholder="••••"
                                   autoComplete="off"
                                 />

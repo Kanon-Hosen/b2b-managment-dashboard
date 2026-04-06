@@ -22,6 +22,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { Label } from "@/components/ui/label"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -46,6 +47,8 @@ import {
   MoreHorizontal,
   PackageCheck,
   CheckCircle,
+  X,
+  ArrowUpRight
 } from "lucide-react"
 import {
   DropdownMenu,
@@ -383,190 +386,213 @@ export default function AdminOrdersPage() {
 
       {/* ── Order Details Dialog ────────────────────────────── */}
       <Dialog open={!!selectedOrder} onOpenChange={(open) => !open && setSelectedOrder(null)}>
-        <DialogContent className="max-w-2xl p-0 overflow-hidden border-none shadow-2xl rounded-2xl">
+        <DialogContent className="max-w-2xl p-0 overflow-hidden border-none shadow-2xl rounded-[2rem] bg-background">
           {selectedOrder && (
-            <div className="flex flex-col max-h-[90vh]">
-              <div className="bg-primary/5 p-6 border-b border-primary/10">
-                <DialogHeader>
-                  <div className="flex items-center justify-between mb-2">
-                    <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20 text-[10px] font-black uppercase tracking-widest px-2 py-0.5">
-                      Order Details
-                    </Badge>
-                    <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-mono">
-                      <Clock className="size-3" /> {formatDate(selectedOrder.createdAt)}
-                    </div>
-                  </div>
-                  <DialogTitle className="text-2xl font-black tracking-tight flex items-center gap-3">
-                    {selectedOrder.productName}
-                    <span className="text-muted-foreground font-mono text-sm font-normal">#{selectedOrder.id.slice(0, 8)}</span>
-                  </DialogTitle>
-                </DialogHeader>
+            <div className="flex flex-col max-h-[95vh]">
+              {/* Header with status ribbon */}
+              <div className="relative overflow-hidden pt-8 pb-6 px-8 border-b border-border/40">
+                <div className={`absolute top-0 left-0 w-full h-1.5 ${
+                  selectedOrder.status === 'COMPLETED' ? 'bg-emerald-500' : 
+                  selectedOrder.status === 'ACTIVE' ? 'bg-blue-500' : 'bg-slate-500'
+                }`} />
+                
+                <div className="flex items-center justify-between mb-4">
+                  <Badge variant="outline" className={`${
+                    selectedOrder.status === 'COMPLETED' ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20' : 
+                    selectedOrder.status === 'ACTIVE' ? 'bg-blue-500/10 text-blue-600 border-blue-500/20' : 'bg-slate-500/10 text-slate-600 border-slate-500/20'
+                  } text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full italic`}>
+                    {selectedOrder.status === 'COMPLETED' ? 'Processed' : selectedOrder.status} Order
+                  </Badge>
+                  <Button variant="ghost" size="icon" onClick={() => setSelectedOrder(null)} className="size-8 rounded-full hover:bg-muted font-bold">
+                    <X className="size-4" />
+                  </Button>
+                </div>
+                
+                <h2 className="text-3xl font-black tracking-tight text-foreground leading-[1.1] mb-2 sm:max-w-[90%]">
+                  {selectedOrder.productName}
+                </h2>
+                <div className="flex items-center gap-3 text-xs text-muted-foreground font-bold italic">
+                  <span className="flex items-center gap-1.5">
+                    <Package className="size-3.5" /> ID: {selectedOrder.id.slice(0, 10).toUpperCase()}
+                  </span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-border" />
+                  <span className="flex items-center gap-1.5">
+                    <Clock className="size-3.5" /> {formatDate(selectedOrder.createdAt)}
+                  </span>
+                </div>
               </div>
 
-              <div className="p-6 space-y-6 overflow-y-auto">
-                <Card className="border-primary/10 bg-primary/[0.02] shadow-none overflow-hidden">
-                  <CardContent className="p-4 space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <div className="p-1.5 rounded-md bg-primary/10 text-primary">
-                          <TrendingUp className="size-4" />
-                        </div>
-                        <p className="text-sm font-semibold">Order Status</p>
-                      </div>
-                      <StatusBadge status={selectedOrder.status as OrderStatus} type="order" />
-                    </div>
-
-                    <Select
-                      value={selectedOrder.status}
-                      onValueChange={(value) => updateStatus(selectedOrder.id, value)}
-                    >
-                      <SelectTrigger className="w-full h-11 border-primary/20 focus:ring-primary/20 hover:bg-muted/50 transition-colors">
-                        <SelectValue placeholder="Update status" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="ACTIVE">Active</SelectItem>
-                        <SelectItem value="INACTIVE">Inactive</SelectItem>
-                        <SelectItem value="COMPLETED">Completed</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </CardContent>
-                </Card>
-
-                {((selectedOrder as any).txId || (selectedOrder as any).paymentMethod) && (
-                  <Card className="border-emerald-500/20 bg-emerald-500/[0.02] shadow-sm overflow-hidden shadow-emerald-500/5">
-                    <div className="bg-emerald-500/10 border-b border-emerald-500/10 px-4 py-2 flex items-center justify-between">
-                      <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400">
-                        <CheckCircle className="size-4" />
-                        <span className="text-xs font-bold uppercase tracking-wider">Payment Submitted</span>
-                      </div>
-                    </div>
-                    <CardContent className="p-4 space-y-4">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        {(selectedOrder as any).paymentMethod && (
-                          <div>
-                            <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-tighter mb-1">Method</p>
-                            <Badge variant="secondary" className="font-mono text-xs">{(selectedOrder as any).paymentMethod}</Badge>
-                          </div>
-                        )}
-                        {(selectedOrder as any).txId && (
-                          <div className="sm:col-span-2">
-                            <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-tighter mb-1">Transaction ID</p>
-                            <div className="flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-2 overflow-hidden">
-                              <code className="font-mono text-xs text-foreground flex-1 truncate">
-                                {(selectedOrder as any).txId}
-                              </code>
-                              <Button
-                                variant="ghost" size="icon" className="size-6 shrink-0 hover:bg-emerald-500/20 hover:text-emerald-600 transition-colors"
-                                onClick={() => {
-                                  navigator.clipboard.writeText((selectedOrder as any).txId!)
-                                  toast.success("TxID copied to clipboard")
-                                }}
-                              >
-                                <Copy className="size-3" />
-                              </Button>
-                            </div>
-                          </div>
-                        )}
-                        {(selectedOrder as any).adminPaymentDetails && (
-                          <div className="sm:col-span-2">
-                            <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-tighter mb-1">Sent To / Additional Info</p>
-                            <div className="p-2.5 rounded-lg border border-border/40 bg-muted/20 text-sm font-medium whitespace-pre-wrap">
-                              {(selectedOrder as any).adminPaymentDetails}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </CardContent>
-                  </Card>
-                )}
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <section className="space-y-3 p-4 rounded-xl border border-border/60 bg-muted/20">
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <User className="size-4" />
-                      <span className="text-xs font-bold uppercase tracking-wider">Merchant</span>
-                    </div>
-                    <div>
-                      {renderMerchantName(selectedOrder)}
-                    </div>
-                  </section>
-
-                  <section className="space-y-3 p-4 rounded-xl border border-border/60 bg-muted/20">
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <Package className="size-4" />
-                      <span className="text-xs font-bold uppercase tracking-wider">Product Info</span>
-                    </div>
-                    <div>
-                      <p className="font-bold text-foreground text-sm">{selectedOrder.productName}</p>
-                      <p className="text-xs text-muted-foreground mt-0.5">Quantity: {selectedOrder.quantity} units</p>
-                    </div>
-                  </section>
+              <div className="p-8 space-y-8 overflow-y-auto custom-scrollbar">
+                {/* 1. Status Controls (Actionable) */}
+                <div className="flex flex-col sm:flex-row items-center gap-4 p-5 rounded-3xl bg-muted/30 border border-border/40">
+                  <div className="flex-1 space-y-1">
+                    <h3 className="text-xs font-black uppercase tracking-widest text-muted-foreground italic flex items-center gap-2">
+                       <TrendingUp className="size-3.5 text-primary" /> Lifecycle Stage
+                    </h3>
+                  </div>
+                  <Select
+                    value={selectedOrder.status}
+                    onValueChange={(value) => updateStatus(selectedOrder.id, value)}
+                  >
+                    <SelectTrigger className="w-full sm:w-[180px] h-10 rounded-xl font-bold bg-background shadow-sm border-border/60">
+                      <SelectValue placeholder="Status" />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl border-border/60">
+                      <SelectItem value="ACTIVE" className="font-bold">Active</SelectItem>
+                      <SelectItem value="INACTIVE" className="font-bold">Inactive</SelectItem>
+                      <SelectItem value="COMPLETED" className="font-bold">Completed</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
 
-                <section className="space-y-3 p-4 rounded-xl border border-primary/10 bg-primary/[0.01]">
-                  <div className="flex items-center gap-2 text-primary/80">
-                    <CreditCard className="size-4" />
-                    <span className="text-xs font-bold uppercase tracking-wider">Financial Overview</span>
+                {/* 2. SUBMITTED ORDER DATA (Match's Screenshot - Green Theme) */}
+                {((selectedOrder as any).txId || (selectedOrder as any).paymentMethod) && (
+                  <div className="rounded-[2.5rem] bg-emerald-50/50 dark:bg-emerald-950/10 border-2 border-emerald-500/20 overflow-hidden shadow-lg shadow-emerald-500/5 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                    <div className="bg-emerald-500/10 px-8 py-3.5 border-b-2 border-emerald-500/20 flex items-center gap-2">
+                       <div className="size-5 rounded-full bg-emerald-500 flex items-center justify-center text-white italic text-[10px] font-black">✔</div>
+                       <span className="text-[11px] font-black uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-400 italic">Submitted Order Data</span>
+                    </div>
+                    
+                    <div className="p-8 space-y-8">
+                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
+                          {/* Method */}
+                          <div className="space-y-2">
+                            <Label className="text-[10px] font-black uppercase text-emerald-800/40 tracking-widest italic ml-1">Method</Label>
+                            <div className="h-12 bg-white dark:bg-slate-900 border-2 border-emerald-500/10 rounded-2xl flex items-center px-5 text-sm font-black text-slate-800 dark:text-slate-200">
+                               {(selectedOrder as any).paymentMethod || 'manual'}
+                            </div>
+                          </div>
+
+                          {/* Transaction ID */}
+                          <div className="space-y-2">
+                            <Label className="text-[10px] font-black uppercase text-emerald-800/40 tracking-widest italic ml-1">Transaction ID</Label>
+                            <div className="h-12 bg-slate-900 border-2 border-emerald-500/30 rounded-2xl flex items-center justify-between px-5">
+                               <p className="font-mono text-xs text-white truncate pr-4">{(selectedOrder as any).txId || 'N/A'}</p>
+                               <Button variant="ghost" size="icon" className="size-8 text-emerald-500 hover:bg-emerald-500/20 rounded-full" onClick={() => {
+                                  if ((selectedOrder as any).txId) navigator.clipboard.writeText((selectedOrder as any).txId);
+                                  toast.success("TXID Captured");
+                               }}>
+                                  <Copy className="size-3.5" />
+                               </Button>
+                            </div>
+                          </div>
+                       </div>
+
+                       {/* Additional Info */}
+                       {(selectedOrder as any).adminPaymentDetails && (
+                         <div className="space-y-3">
+                           <Label className="text-[10px] font-black uppercase text-emerald-800/40 tracking-widest italic ml-1">Sent To / Additional Info</Label>
+                           <div className="bg-white/80 dark:bg-slate-900/80 border-2 border-emerald-500/10 rounded-3xl p-6 text-sm font-bold text-slate-700 dark:text-slate-300 italic min-h-[80px] whitespace-pre-wrap leading-relaxed">
+                              {(selectedOrder as any).adminPaymentDetails}
+                           </div>
+                         </div>
+                       )}
+                    </div>
+                  </div>
+                )}
+
+                {/* 3. Merchant & Logistic Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="p-6 rounded-[2rem] bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 space-y-4">
+                     <h3 className="text-[10px] font-black uppercase tracking-widest text-muted-foreground italic flex items-center gap-2 px-1">
+                        <User className="size-3.5 text-primary" /> Merchant Entity
+                     </h3>
+                     <div className="flex items-center gap-4">
+                        <div className="size-14 rounded-2xl bg-indigo-500/10 border-2 border-indigo-500/20 flex items-center justify-center font-black text-indigo-600 italic text-lg">
+                           {((selectedOrder as any).merchant?.name || "G")[0]}
+                        </div>
+                        <div className="min-w-0">
+                           <p className="font-black text-lg text-slate-900 dark:text-slate-100 truncate">
+                              {(selectedOrder as any).merchant?.name || "Global / Unassigned"}
+                           </p>
+                           <p className="text-xs text-muted-foreground font-bold italic truncate">
+                              {(selectedOrder as any).merchant?.email || "Open for all merchants"}
+                           </p>
+                        </div>
+                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    <div className="p-3 rounded-lg bg-background border border-border/50">
-                      <p className="text-[10px] text-muted-foreground uppercase tracking-tighter">Unit Price</p>
-                      <p className="text-sm font-bold mt-0.5">{formatCurrency(selectedOrder.unitPrice)}</p>
-                    </div>
-                    <div className="p-3 rounded-lg bg-background border border-border/50">
-                      <p className="text-[10px] text-muted-foreground uppercase tracking-tighter">Total Amount</p>
-                      <p className="text-sm font-bold mt-0.5">{formatCurrency(selectedOrder.totalAmount)}</p>
-                    </div>
-                    <div className="p-3 rounded-lg bg-background border border-border/50">
-                      <p className="text-[10px] text-muted-foreground uppercase tracking-tighter">Profit Share</p>
-                      <p className="text-sm font-bold mt-0.5 text-primary">{selectedOrder.profitPercentage}%</p>
-                    </div>
+                  <div className="p-6 rounded-[2rem] bg-indigo-50/30 dark:bg-indigo-950/20 border border-indigo-100/50 dark:border-indigo-900/50 space-y-4">
+                     <h3 className="text-[10px] font-black uppercase tracking-widest text-muted-foreground italic flex items-center gap-2 px-1">
+                        <Package className="size-3.5 text-indigo-600" /> Fulfillment
+                     </h3>
+                     <div className="flex items-center justify-between">
+                        <div>
+                           <p className="text-xl font-black text-indigo-950 dark:text-indigo-200">{selectedOrder.quantity}</p>
+                           <p className="text-[10px] font-black uppercase tracking-widest text-indigo-600/60 italic">Units Ordered</p>
+                        </div>
+                        <div className="h-10 w-px bg-indigo-500/20" />
+                        <div className="text-right">
+                           <p className="text-xl font-black text-indigo-950 dark:text-indigo-200">{selectedOrder.profitPercentage}%</p>
+                           <p className="text-[10px] font-black uppercase tracking-widest text-indigo-600/60 italic">Profit Share</p>
+                        </div>
+                     </div>
                   </div>
+                </div>
 
-                  <div className="flex items-center justify-between rounded-lg bg-primary text-primary-foreground p-3.5 shadow-lg shadow-primary/10">
-                    <div className="flex items-center gap-2">
-                      <TrendingUp className="size-5" />
-                      <div>
-                        <p className="text-[10px] opacity-80 uppercase font-bold leading-none">Net Expected Profit</p>
-                        <p className="text-lg font-black tracking-tight mt-1">{formatCurrency(selectedOrder.expectedProfit)}</p>
+                {/* 4. Financial Dashboard (Bento Grid) */}
+                <section className="space-y-4">
+                  <h3 className="text-[10px] font-black uppercase tracking-widest text-muted-foreground italic px-2 flex items-center gap-2">
+                    <CreditCard className="size-3.5 text-primary" /> Revenue Dashboard
+                  </h3>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    {[
+                      { label: "Unit Price", value: formatCurrency(selectedOrder.unitPrice), color: "text-slate-900" },
+                      { label: "Gross Total", value: formatCurrency(selectedOrder.totalAmount), color: "text-slate-900" },
+                      { label: "Profit Rate", value: `${selectedOrder.profitPercentage}%`, color: "text-primary" },
+                      { label: "Net Expected", value: formatCurrency(selectedOrder.expectedProfit), color: "text-emerald-600" },
+                    ].map((item, idx) => (
+                      <div key={idx} className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <p className="text-[9px] font-black uppercase text-muted-foreground tracking-[0.15em] mb-2">{item.label}</p>
+                        <p className={`text-sm font-black ${item.color} tabular-nums`}>{item.value}</p>
                       </div>
-                    </div>
+                    ))}
+                  </div>
+
+                  <div className="relative group p-6 rounded-[2.5rem] bg-slate-900 text-white overflow-hidden shadow-2xl shadow-slate-900/20">
+                     <div className="absolute top-0 right-0 w-48 h-48 bg-primary/20 blur-[80px] -translate-y-1/2 translate-x-1/2" />
+                     <div className="relative flex items-center justify-between">
+                        <div className="space-y-1">
+                           <p className="text-[10px] font-black uppercase tracking-[0.25em] text-white/50 italic">Total Disbursement Value</p>
+                           <p className="text-3xl font-black italic tracking-tighter tabular-nums text-white">
+                              {formatCurrency(selectedOrder.totalAmount + selectedOrder.expectedProfit)}
+                           </p>
+                        </div>
+                        <div className="size-12 rounded-2xl bg-white/10 flex items-center justify-center border border-white/20">
+                           <ArrowUpRight className="size-6 text-primary" />
+                        </div>
+                     </div>
                   </div>
                 </section>
-
-
               </div>
 
-              <div className="p-6 bg-muted/30 border-t border-border/60 flex justify-between items-center">
+              {/* Sticky Action Footer */}
+              <div className="p-8 bg-background border-t border-border/80 flex flex-col sm:flex-row gap-4">
                 <Button
-                  variant="ghost"
-                  className="text-destructive hover:bg-destructive/10 hover:text-destructive h-10 px-4 transition-all"
+                  variant="outline"
+                  className="flex-1 h-14 rounded-2xl font-black uppercase italic border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700 transition-all border-2 gap-2"
                   onClick={() => setDeleteTarget(selectedOrder.id)}
                 >
-                  <Trash2 className="size-4 mr-2" />
-                  <span className="font-semibold text-sm">Delete Order</span>
+                  <Trash2 className="size-5" /> Terminate Order
                 </Button>
-
-                <div className="flex gap-3">
-                  <Button
-                    variant="outline"
-                    className="h-10 px-5 font-medium border-border/80"
-                    onClick={() => setSelectedOrder(null)}
-                  >
-                    Close
-                  </Button>
-                  <Button
-                    variant="default"
-                    className="h-10 px-5 font-bold shadow-md shadow-primary/5 hover:translate-y-[-1px] transition-all"
-                    onClick={() => {
-                      const orderToEdit = selectedOrder
-                      setSelectedOrder(null)
-                      setEditingOrder(orderToEdit)
-                    }}
-                  >
-                    Edit Details
-                  </Button>
+                <div className="flex flex-1 gap-3">
+                   <Button
+                     variant="outline"
+                     className="flex-1 h-14 rounded-2xl font-black uppercase italic border-2"
+                     onClick={() => setSelectedOrder(null)}
+                   >
+                     Discard
+                   </Button>
+                   <Button
+                     className="flex-[2] h-14 rounded-2xl font-black uppercase italic bg-indigo-600 hover:bg-indigo-700 text-white shadow-xl shadow-indigo-200 gap-2"
+                     onClick={() => {
+                        const orderToEdit = selectedOrder;
+                        setSelectedOrder(null);
+                        setEditingOrder(orderToEdit);
+                     }}
+                   >
+                     <Plus className="size-5" /> Adjust Data
+                   </Button>
                 </div>
               </div>
             </div>

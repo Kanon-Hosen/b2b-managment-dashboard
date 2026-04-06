@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form"
 import * as z from "zod"
 import { Check, ChevronsUpDown, X } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { getMerchantsAction } from "@/lib/actions/merchant"
+import { getActiveMerchantsForSelectionAction } from "@/lib/actions/merchant"
 import type { Merchant } from "@/lib/types"
 
 import { Button } from "@/components/ui/button"
@@ -70,7 +70,7 @@ export function OrderCreationForm({ onSuccess, initialData }: OrderCreationFormP
     React.useEffect(() => {
         const fetchMerchants = async () => {
             setIsLoadingMerchants(true)
-            const result = await getMerchantsAction()
+            const result = await getActiveMerchantsForSelectionAction()
             if (result.merchants) {
                 // @ts-ignore
                 setMerchants(result.merchants)

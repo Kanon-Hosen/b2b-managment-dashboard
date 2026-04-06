@@ -57,6 +57,7 @@ export async function POST(req: Request) {
                 referralCode: generatedReferralCode,
                 referredById,
                 role: userCount === 0 ? "ADMIN" : "MERCHANT",
+                status: userCount === 0 ? "ACTIVE" : "INACTIVE",
             },
         });
 

@@ -209,6 +209,32 @@ export async function getMerchantsAction({
     }
 }
 
+export async function getActiveMerchantsForSelectionAction() {
+    noStore();
+    try {
+        const merchants = await prisma.user.findMany({
+            where: {
+                role: "MERCHANT",
+                status: "ACTIVE",
+            },
+            select: {
+                id: true,
+                name: true,
+                email: true,
+                status: true,
+            },
+            orderBy: {
+                name: "asc",
+            },
+        });
+
+        return { merchants };
+    } catch (error) {
+        console.error("Failed to fetch merchants for selection:", error);
+        return { error: "Failed to fetch merchants" };
+    }
+}
+
 export async function deleteMerchantAction(id: string) {
     try {
         await prisma.user.delete({
