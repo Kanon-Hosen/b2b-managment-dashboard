@@ -37,8 +37,14 @@ export async function POST(req: Request) {
         const userCount = await prisma.user.count();
 
         if (userCount > 0) {
+            const normalizedReferralCode = referralCode?.startsWith('REF-') ? referralCode : `REF-${referralCode}`;
             const referrer = await prisma.user.findFirst({
-                where: { referralCode }
+                where: {
+                    OR: [
+                        { referralCode: referralCode },
+                        { referralCode: normalizedReferralCode }
+                    ]
+                }
             });
 
             if (!referrer) {

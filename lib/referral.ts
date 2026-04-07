@@ -11,8 +11,8 @@ export function calculateCommission(totalAmount: number, commissionRate: number)
 
 /**
  * Generates a unique referral code.
- * @returns A string starting with 'REF-' followed by 6 alphanumeric characters.
+ * @returns A unique 6-character alphanumeric code.
  */
 export function generateReferralCode(): string {
-    return 'REF-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+    return Math.random().toString(36).substring(2, 8).toUpperCase();
 }

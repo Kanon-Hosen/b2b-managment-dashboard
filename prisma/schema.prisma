@@ -34,6 +34,8 @@ model Order {
 model Settings {
   id                       String            @id @default("global")
   platformName             String            @default("Merchant Platform")
+  platformDescription      String?
+  platformKeywords         String?
   platformUrl              String?
   supportTel               String?
   minWithdrawalAmount      Float             @default(50.0)

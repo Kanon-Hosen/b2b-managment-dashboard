@@ -25,20 +25,19 @@ describe('Referral Logic', () => {
     })
 
     describe('generateReferralCode', () => {
-        it('should start with REF-', () => {
+        it('should NOT start with REF-', () => {
             const code = generateReferralCode()
-            expect(code.startsWith('REF-')).toBe(true)
+            expect(code.startsWith('REF-')).toBe(false)
         })
 
-        it('should be 10 characters long total', () => {
+        it('should be 6 characters long total', () => {
             const code = generateReferralCode()
-            expect(code.length).toBe(10) // 'REF-' (4) + 6 chars
+            expect(code.length).toBe(6)
         })
 
         it('should be uppercase', () => {
             const code = generateReferralCode()
-            const codeContent = code.split('-')[1]
-            expect(codeContent).toBe(codeContent.toUpperCase())
+            expect(code).toBe(code.toUpperCase())
         })
     })
 })

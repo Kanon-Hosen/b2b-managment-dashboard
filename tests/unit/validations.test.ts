@@ -14,7 +14,7 @@ describe('Validations', () => {
             name: 'Test Merchant',
             email: 'test@example.com',
             password: 'securePass1',
-            referralCode: 'REF-ABC123',
+            referralCode: 'ABC123',
         }
 
         it('accepts valid registration data', () => {

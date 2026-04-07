@@ -124,21 +124,21 @@ export default function MerchantWithdrawalsPage() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Available Balance spanning 2 cols */}
           <Card className="md:col-span-2 border-none bg-gradient-to-tr from-primary/20 via-primary/5 to-background shadow-xl overflow-hidden relative">
-              <CardContent className="p-8 md:p-10 flex flex-col justify-between h-full z-10 relative">
-                  <div className="flex justify-between items-start">
-                      <div className="p-3 bg-primary/10 rounded-2xl text-primary inline-flex">
-                          <ArrowDownToLine className="size-8" />
+              <CardContent className="p-6 sm:p-8 md:p-10 flex flex-col justify-between h-full z-10 relative">
+                  <div className="flex flex-row items-center justify-between gap-4">
+                      <div className="p-2 sm:p-3 bg-primary/10 rounded-xl sm:rounded-2xl text-primary inline-flex shrink-0">
+                          <ArrowDownToLine className="size-6 sm:size-8" />
                       </div>
                       <Dialog open={newWithdrawalOpen} onOpenChange={setNewWithdrawalOpen}>
                           <DialogTrigger asChild>
                             <Button 
-                              className="gap-2 rounded-xl shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all font-black h-12 px-6"
+                              className="gap-2 rounded-xl shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all font-black h-11 sm:h-12 px-4 sm:px-6 text-xs sm:text-sm whitespace-nowrap"
                               disabled={profile?.kycStatus !== "APPROVED"}
                             >
                               {profile?.kycStatus === "APPROVED" ? (
-                                <><Plus className="size-4" /> Request Payout</>
+                                <><Plus className="size-4" /> <span className="inline">Request Payout</span></>
                               ) : (
-                                <><ShieldAlert className="size-4" /> KYC Required</>
+                                <><ShieldAlert className="size-4" /> <span className="inline">KYC Required</span></>
                               )}
                             </Button>
                           </DialogTrigger>

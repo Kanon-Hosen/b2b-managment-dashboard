@@ -98,6 +98,8 @@ export default function AdminSettingsPage() {
   const [isUsdtWithdrawalEnabled, setIsUsdtWithdrawalEnabled] = React.useState(true)
   const [referralCommissionRate, setReferralCommissionRate] = React.useState<string>("0")
   const [platformName, setPlatformName] = React.useState("Merchant Platform")
+  const [platformDescription, setPlatformDescription] = React.useState("")
+  const [platformKeywords, setPlatformKeywords] = React.useState("")
   const [minWithdrawalAmount, setMinWithdrawalAmount] = React.useState("10")
   const [registrationBonus, setRegistrationBonus] = React.useState("0")
   const [telegramUrl, setTelegramUrl] = React.useState("")
@@ -144,6 +146,8 @@ export default function AdminSettingsPage() {
           if (data.usdtToBdtRate) setUsdtRate(data.usdtToBdtRate.toString())
           if (data.referralCommissionRate !== undefined) setReferralCommissionRate(data.referralCommissionRate.toString())
           if (data.platformName) setPlatformName(data.platformName)
+          if (data.platformDescription) setPlatformDescription(data.platformDescription)
+          if (data.platformKeywords) setPlatformKeywords(data.platformKeywords)
           if (data.minWithdrawalAmount) setMinWithdrawalAmount(data.minWithdrawalAmount.toString())
           if (data.registrationBonus !== undefined) setRegistrationBonus(data.registrationBonus.toString())
           if (data.telegramUrl) setTelegramUrl(data.telegramUrl)
@@ -279,8 +283,10 @@ export default function AdminSettingsPage() {
 
       {/* ── Tabs ────────────────────────────────────────────── */}
       <Tabs defaultValue="general" className="w-full">
-        {/* Tab list — pill/underline hybrid */}
-        <TabsList className="mb-6 h-auto p-0 bg-transparent border-b border-border/60 w-full justify-start rounded-none gap-0">
+        {/* Tab list — scrollable on mobile */}
+        {/* Tab list — scrollable on mobile */}
+        <div className="w-full overflow-x-auto custom-scrollbar mb-6 pb-0.5 touch-pan-x">
+          <TabsList className="inline-flex w-max h-auto p-0 bg-transparent border-b border-border/60 justify-start rounded-none gap-0 flex-nowrap">
           {[
             { value: "general", icon: Settings, label: "General" },
             { value: "payment", icon: Wallet, label: "Payment" },
@@ -290,19 +296,20 @@ export default function AdminSettingsPage() {
             <TabsTrigger
               key={value}
               value={value}
-              className="relative flex items-center gap-2 px-5 py-3 text-sm font-medium rounded-none border-0 bg-transparent text-muted-foreground
+              className="relative flex items-center gap-2 px-6 py-3 text-sm font-black rounded-none border-0 bg-transparent text-muted-foreground shrink-0
                 data-[state=active]:text-foreground data-[state=active]:shadow-none
                 data-[state=active]:after:absolute data-[state=active]:after:bottom-[-1px]
                 data-[state=active]:after:left-0 data-[state=active]:after:right-0
-                data-[state=active]:after:h-[2px] data-[state=active]:after:bg-primary
+                data-[state=active]:after:h-[2.5px] data-[state=active]:after:bg-primary
                 data-[state=active]:after:rounded-full
-                hover:text-foreground/80 transition-colors"
+                hover:text-foreground/80 transition-all"
             >
               <Icon className="size-4" />
               {label}
             </TabsTrigger>
           ))}
         </TabsList>
+      </div>
 
         {/* ── PAYMENT TAB ───────────────────────────────────── */}
         <TabsContent value="payment" className="space-y-6 mt-0">
@@ -579,6 +586,9 @@ export default function AdminSettingsPage() {
                       method: "PATCH",
                       headers: { "Content-Type": "application/json" },
                       body: JSON.stringify({
+                        platformName,
+                        platformDescription,
+                        platformKeywords,
                         minWithdrawalAmount: parseFloat(minWithdrawalAmount),
                         registrationBonus: parseFloat(registrationBonus) || 0,
                         adminWalletCurrency: currency,
@@ -657,6 +667,34 @@ export default function AdminSettingsPage() {
                     className="bg-background h-10"
                   />
                   <p className="text-[11px] text-muted-foreground">Changes the navigation logo throughout the platform</p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="platformDescription" className="flex items-center gap-1.5 text-sm font-medium">
+                    <Globe className="size-3.5 text-muted-foreground" />
+                    Site Description
+                  </Label>
+                  <Input
+                    id="platformDescription"
+                    value={platformDescription}
+                    onChange={(e) => setPlatformDescription(e.target.value)}
+                    placeholder="Enter site description for SEO and WhatsApp sharing"
+                    className="bg-background h-10"
+                  />
+                  <p className="text-[11px] text-muted-foreground">Appears in Google search and social media previews</p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="platformKeywords" className="flex items-center gap-1.5 text-sm font-medium">
+                    <Key className="size-3.5 text-muted-foreground" />
+                    SEO Keywords
+                  </Label>
+                  <Input
+                    id="platformKeywords"
+                    value={platformKeywords}
+                    onChange={(e) => setPlatformKeywords(e.target.value)}
+                    placeholder="e.g. merchant, b2b, management"
+                    className="bg-background h-10"
+                  />
+                  <p className="text-[11px] text-muted-foreground">Comma-separated search terms</p>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="minWithdrawalAmount" className="flex items-center gap-1.5 text-sm font-medium">
@@ -816,6 +854,8 @@ export default function AdminSettingsPage() {
                       headers: { "Content-Type": "application/json" },
                       body: JSON.stringify({
                         platformName,
+                        platformDescription,
+                        platformKeywords,
                         minWithdrawalAmount: parseFloat(minWithdrawalAmount),
                         registrationBonus: parseFloat(registrationBonus) || 0,
                         adminWalletCurrency: currency,

@@ -179,7 +179,7 @@ export default function MerchantDashboardPage() {
       {/* High-Impact Alert Area */}
       {kycStatus !== "APPROVED" && (
         <Card className="border-none shadow-2xl bg-gradient-to-r from-destructive/10 via-background to-background border-l-4 border-destructive overflow-hidden rounded-2xl">
-          <CardContent className="p-4 sm:p-5 flex flex-col xs:flex-row items-start xs:items-center gap-4 sm:gap-5">
+          <CardContent className="p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-5">
             <div className="size-10 sm:size-12 rounded-2xl bg-destructive flex items-center justify-center shrink-0 shadow-lg shadow-destructive/20">
               <ShieldAlert className="size-5 sm:size-6 text-white" />
             </div>
@@ -198,7 +198,7 @@ export default function MerchantDashboardPage() {
             </div>
             <Button
               asChild
-              className="w-full xs:w-auto bg-destructive hover:bg-destructive/90 text-white font-black text-[10px] sm:text-[11px] h-9 px-5 rounded-xl shadow-lg shadow-destructive/10"
+              className="w-full sm:w-auto bg-destructive hover:bg-destructive/90 text-white font-black text-[10px] sm:text-[11px] h-9 px-5 rounded-xl shadow-lg shadow-destructive/10"
             >
               <Link href="/merchant/kyc">Verify Now</Link>
             </Button>
@@ -216,23 +216,23 @@ export default function MerchantDashboardPage() {
           <div className="absolute inset-0 bg-gradient-to-br from-primary/40 via-transparent to-transparent"></div>
           <div className="absolute -bottom-24 -left-24 size-64 bg-primary/20 rounded-full blur-[100px]"></div>
 
-          <CardContent className="relative z-10 p-8 space-y-4">
+          <CardContent className="relative z-10 p-6 sm:p-8 space-y-4">
             <div>
               <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary mb-2">Portfolio Value</p>
-              <h3 className="text-3xl xs:text-4xl sm:text-5xl font-black tracking-tight flex items-baseline gap-2">
+              <h3 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight flex flex-wrap items-baseline gap-2">
                 {formatCurrency(stats.balance)}
               </h3>
             </div>
 
-            <div className="flex items-center gap-4 pt-2">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
               <Link href="/merchant/wallet" className="flex-1">
                 <Button className="w-full bg-white text-slate-950 cursor-pointer hover:bg-slate-200 font-black text-xs h-11 rounded-2xl gap-2">
                   Manage Wallet
                   <ChevronRight className="size-4" />
                 </Button>
               </Link>
-              <Link href="/merchant/withdrawals">
-                <Button variant="outline" className="border-white/20 bg-white/5 hover:bg-white cursor-pointer text-white font-black text-xs h-11 px-5 rounded-2xl gap-2 backdrop-blur-md">
+              <Link href="/merchant/withdrawals" className="flex-1 sm:flex-initial">
+                <Button variant="outline" className="w-full sm:w-auto border-white/20 bg-white/5 hover:bg-white cursor-pointer text-white font-black text-xs h-11 px-5 rounded-2xl gap-2 backdrop-blur-md">
                   Withdraw
                   <ArrowDownToLine className="size-4" />
                 </Button>
