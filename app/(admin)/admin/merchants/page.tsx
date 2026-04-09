@@ -535,8 +535,8 @@ export default function AdminMerchantsPage() {
 
       {/* KYC Review Dashboard Modal */}
       <Dialog open={isReviewOpen} onOpenChange={setIsReviewOpen}>
-        <DialogContent showCloseButton={false} className="sm:max-w-[900px] p-0 overflow-hidden border-none rounded-[3rem] shadow-[0_0_100px_rgba(0,0,0,0.2)]">
-          <div className="h-[90vh] flex flex-col">
+        <DialogContent showCloseButton={false} className="sm:max-w-[900px] max-h-[90vh] p-0 overflow-hidden border-none rounded-[3rem] shadow-[0_0_100px_rgba(0,0,0,0.2)]">
+          <div className="h-full flex flex-col">
             <DialogHeader className="p-8 bg-slate-900 text-white flex flex-row items-center justify-between text-left sm:text-left space-y-0">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
@@ -557,7 +557,7 @@ export default function AdminMerchantsPage() {
               </Button>
             </DialogHeader>
 
-            <ScrollArea className="flex-1">
+            <div className="flex-1 min-h-0 overflow-y-auto">
               <div className="p-8 space-y-10">
                 {/* Data Grid */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -662,7 +662,7 @@ export default function AdminMerchantsPage() {
                   </div>
                 </div>
               </div>
-            </ScrollArea>
+            </div>
 
             {/* Actions */}
             <div className="p-8 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row gap-4">

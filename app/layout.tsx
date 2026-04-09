@@ -1,3 +1,4 @@
+export const dynamic = "force-dynamic";
 import type { Metadata } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
@@ -20,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const settings = await prisma.settings.findFirst() as any
   
   const title = settings?.platformName || 'Merchant Dashboard'
-  const description = settings?.platformDescription || 'Enterprise B2B Order & Manual USDT Payment System. Manage orders, track withdrawals, and scale your merchant business.'
+  const description = settings?.platformDescription || ''
   const keywords = settings?.platformKeywords 
     ? (settings.platformKeywords as string).split(',').map((k: string) => k.trim())
     : ['B2B', 'Merchant Management', 'Order Tracking', 'Withdrawals', 'Crypto Dashboard']

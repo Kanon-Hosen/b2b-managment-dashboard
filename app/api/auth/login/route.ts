@@ -32,12 +32,7 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: "Invalid credentials" }, { status: 401 });
         }
 
-        // Check if account is locked
-        if (user.lockUntil && user.lockUntil > new Date()) {
-            return NextResponse.json({
-                error: "Account is temporarily locked. Please try again later."
-            }, { status: 403 });
-        }
+
 
         // Check if account is INACTIVE, REJECTED, or BLOCKED
         const status = user.status as string;
@@ -53,17 +48,11 @@ export async function POST(req: Request) {
 
         if (!isValid) {
             const attempts = user.loginAttempts + 1;
-            let lockUntil = null;
-
-            if (attempts >= 5) {
-                lockUntil = new Date(Date.now() + 15 * 60 * 1000); // Lock for 15 mins
-            }
 
             await prisma.user.update({
                 where: { id: user.id },
                 data: {
                     loginAttempts: attempts,
-                    lockUntil,
                 },
             });
 
